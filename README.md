@@ -202,13 +202,33 @@ source ~/unitree_ros2/setup.sh
 
 通过C++及Python两种方式在ROS2环境下控制Go2机器人。
 
-### 3.1 案例简介
+### 3.1 ROS2基本概念
 
-#### 3.1.1 需求
+### 3.1.1 节点(Node)
+
+节点(`Node`)是真正运行代码的实体，类似一个进程/模块。它内部可以同时创建多个发布对象（`Publisher`）和多个订阅对象（
+`Subscription`），相当于一个容器。
+
+### 3.1.2 话题(Topic)
+
+话题(`Topic`)是节点之间进行通信的通道，节点通过发布(`Publish`)和订阅(`Subscribe`)。Go2的ROS2是基于`DDS`
+中间件实现的。话题来交换信息。每个话题都有一个名称和数据类型。<u><strong>
+话题其实就是一个平台，发布或订阅对象定义了该话题及相关数据格式，都会发布到这一个平台或者从这个平台获得数据。也就是说，一个话题就只有一个对应的平台，所有对象都是给这个话题发送数据，或者从这个话题订阅数据的</strong></u>。
+
+#### 3.1.3 发布(Publish)与订阅(Subscribe)
+
+发布对象(`Publisher`)是节点内部创建的，专门对某个话题发送数据的“接口/句柄”，即：说话者。
+
+订阅对象(`Subscription`)也是节点内部创建的，专门从话题中接收消息，即：聆听者。一有消息，就调用回调函数`topic_callback()`
+，不需要自己轮询，中间件会自动触发。
+
+### 3.2 案例简介
+
+#### 3.2.1 需求
 
 编写ROS2程序，要求程序运行时，可以控制Go2做出打招呼的动作。
 
-#### 3.1.2 准备
+#### 3.2.2 准备
 
 无论是使用C++还是Python编写程序包，都需要依赖于工作空间。打开终端，执行如下指令：
 
@@ -220,7 +240,7 @@ cd unitree_go2_ws # 进入工作空间
 为了方便项目管理，可以在`src`目录下，新建不同的目录，存储不同类型的功能包，比如可以为第一个C++功能包和第一个Python功能包创建一个名为
 `helloworld`的目录；为基础功能包创建一个名为`base`的目录；为例程相关功能包创建一个名为`tutorial`的目录。
 
-#### 3.1.3 流程简介
+#### 3.2.3 流程简介
 
 工作空间创建完毕后，可以在工作空间下的`src/helloworld`目录中编写C++和Python程序，且两种语言的实现流程大致一致，主要包含如下步骤：
 
@@ -230,7 +250,7 @@ cd unitree_go2_ws # 进入工作空间
 4. 编译；
 5. 执行。
 
-#### 3.1.4 消息类型
+#### 3.2.4 消息类型
 
 配置网络，且Go2连接PC后，执行如下指令查看Go2发布的ROS2话题：
 
@@ -281,9 +301,9 @@ string parameter
 uint8[] binary
 ```
 
-### 3.2 C++实现
+### 3.3 C++实现
 
-#### 3.2.1 创建功能包
+#### 3.3.1 创建功能包
 
 进入`unitree_go2_ws/src/helloworld`目录，调用指令创建C++功能包：
 
@@ -294,7 +314,7 @@ ros2 pkg create go2_helloworld --build-type ament_cmake --dependencies rclcpp un
 此时，会自动生成`CMakeLists.txt`以及`package.xml`，其中，`go2_helloworld`为功能包名称，可以自定义；`--dependencies`后面添加了
 `rclcpp`和`unitree_api`两个依赖；`node-name`为节点名称，可以自定义，将自动生成`hello.cpp`源文件。
 
-#### 3.2.2 编辑配置文件
+#### 3.3.2 编辑配置文件
 
 在创建功能包时，便以添加了如下的依赖：
 
@@ -316,7 +336,7 @@ ament_target_dependencies(
 add_executable(hello src/hello.cpp)
 ```
 
-#### 3.2.3 编辑源文件
+#### 3.3.3 编辑源文件
 
 见[hello.cpp](./src/helloworld/helloworld/src/hello.cpp)
 
@@ -344,7 +364,7 @@ unitree_api::msg::Request request;
 request.header.identity.api_id = 1016;
 ```
 
-配置发布对象，根据如下`unitree_api/msg/Request`数据类型模板定义：
+配置发布对象字段，根据如下`unitree_api/msg/Request`数据类型模板定义：
 
 ```text
 RequestHeader header
@@ -362,9 +382,9 @@ uint8[] binary
 
 `/api/sport/request`官方指令代码如下所示：
 
-| api_id | 含义 |
-|--------|----|
-|        |    |
+| `api_id` | 含义 |
+|----------|----|
+|          |    |
 
 ```cpp
 rclcpp::init(argc, argv);
@@ -376,7 +396,7 @@ rclcpp::init(argc, argv);
 rclcpp::spin(std::make_shared<HelloWorld>());
 ```
 
-其中：
+用于加载节点对象并启动事件循环，其中：
 
 - 'std::make_shared'：创建一个新的ROS2节点对象，类型为`HelloWorld`。
 - 'rclcpp::spin()'：启动ROS2节点的事件循环，开始处理回调函数和消息传递。
@@ -393,7 +413,7 @@ rclcpp::shutdown();
 
 关闭ROS2及通信，释放资源。
 
-#### 3.2.4 编译
+#### 3.3.4 编译
 
 执行如下指令编译功能包：
 
@@ -407,10 +427,94 @@ colcon build --packages-select helloworld
 source ./install/setup.bash
 ```
 
-#### 3.2.5 执行
+#### 3.3.5 执行功能包
 
 执行如下指令运行功能包：
 
 ```bash
 ros2 run helloworld hello
 ```
+
+### 3.4 Python实现
+
+#### 3.4.1 创建功能包
+
+进入`unitree_go2_ws/src/helloworld`目录，执行指令创建Python功能包：
+
+```bash
+ros2 pkg create helloworld_py --build-type ament_python --dependencies rclpy unitree_api --node-name hello
+```
+
+相比于C++实现，仅将`--build-type`替换为`ament_python`，其余参数含义一致。
+
+#### 3.4.2 编辑源文件
+
+见[hello.py](./src/helloworld/helloworld_py/helloworld_py/hello.py)
+
+与C++实现类似，关键函数如下：
+
+```python
+Node.create_publisher(消息模板, "话题名称", qos)
+```
+
+用于创建发布者，`消息模板`替换为实际的消息类型，`话题名称`替换为实际的话题名称，`qos`为QoS配置。
+
+```python
+Node.create_timer(周期时间, self.回调函数)
+```
+
+用于创建定时器，`周期时间`替换为实际的周期时间，`回调函数`替换为实际的回调函数名称。
+
+```python
+request = Request()
+```
+
+用于创建发布对象。
+
+```python
+request.header.identity.api_id = 1016
+```
+
+配置发布对象字段。
+
+```python
+rclpy.init()
+```
+
+启动ROS2。
+
+```python
+rclpy.spin(节点类名)
+```
+
+用于加载节点类并启动事件循环。
+
+```python
+rclpy.shutdown()
+```
+
+关闭ROS2及通信，释放资源。
+
+#### 3.4.3 编译
+
+执行如下指令编译功能包：
+
+```bash
+colcon build --packages-select helloworld_py
+```
+
+配置脚本(每次重新编译或打开终端都得执行，否则找不到可执行文件)：
+
+```bash
+source ./install/setup.bash
+```
+
+#### 3.4.4 执行功能包
+
+执行如下指令运行功能包：
+
+```bash
+ros2 run helloworld_py hello
+```
+
+## 第二章 unitree go2消息接口

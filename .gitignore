@@ -1,6 +1,9 @@
 /.idea/
+/.venv/
 /.vscode/
 /build/
 /install/
 /log/
 /src/helloworld/helloworld/cmake-build-debug/
+/src/helloworld/helloworld_py/resource/
+/src/helloworld/helloworld_py/test/

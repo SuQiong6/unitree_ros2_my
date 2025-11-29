@@ -3,7 +3,7 @@
     流程：
         1. 创建发布对象；
         2. 创建定时器；
-        3. 定时器中，调用发布对象发布速度指令
+        3. 定时器中，调用发布对象发布速度指令。
 */
 
 // 包含头文件
@@ -35,7 +35,7 @@ private:
     {
         // 创建发布对象，从而发布速度指令
         unitree_api::msg::Request request;
-        // 配置控制字段，可以根据unitree_api/msg/Request数据类型模板定义
+        // 配置发布对象字段，可以根据unitree_api/msg/Request数据类型模板定义
         request.header.identity.api_id = 1016;
         pub_->publish(request);
     }
