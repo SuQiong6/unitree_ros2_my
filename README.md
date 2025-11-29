@@ -204,6 +204,12 @@ source ~/unitree_ros2/setup.sh
 
 ### 3.1 ROS2基本概念
 
+ROS2的通信机制基于发布-订阅模型(`Publish-Subscribe Model`)，其结构如下图所示：
+
+<p align="center">
+   <img src="readme_image/05.png" alt="ROS2通信结构" style="width: 60%">
+</p>
+
 ### 3.1.1 节点(Node)
 
 节点(`Node`)是真正运行代码的实体，类似一个进程/模块。它内部可以同时创建多个发布对象（`Publisher`）和多个订阅对象（
