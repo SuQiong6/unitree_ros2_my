@@ -207,7 +207,7 @@ source ~/unitree_ros2/setup.sh
 ROS2的通信机制基于发布-订阅模型(`Publish-Subscribe Model`)，其结构如下图所示：
 
 <p align="center">
-   <img src="readme_image/05.png" alt="ROS2通信结构" style="width: 60%">
+   <img src="readme_image/05.png" alt="ROS2通信结构" style="width: 40%">
 </p>
 
 ### 3.1.1 节点(Node)
