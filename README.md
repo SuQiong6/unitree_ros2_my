@@ -201,3 +201,216 @@ source ~/unitree_ros2/setup.sh
 ## 第三章 Go2开发实例
 
 通过C++及Python两种方式在ROS2环境下控制Go2机器人。
+
+### 3.1 案例简介
+
+#### 3.1.1 需求
+
+编写ROS2程序，要求程序运行时，可以控制Go2做出打招呼的动作。
+
+#### 3.1.2 准备
+
+无论是使用C++还是Python编写程序包，都需要依赖于工作空间。打开终端，执行如下指令：
+
+```bash
+mkdir -p unitree_go2_ws/src # 创建工作空间以及子级目录src，工作空间名称可以自定义
+cd unitree_go2_ws # 进入工作空间
+```
+
+为了方便项目管理，可以在`src`目录下，新建不同的目录，存储不同类型的功能包，比如可以为第一个C++功能包和第一个Python功能包创建一个名为
+`helloworld`的目录；为基础功能包创建一个名为`base`的目录；为例程相关功能包创建一个名为`tutorial`的目录。
+
+#### 3.1.3 流程简介
+
+工作空间创建完毕后，可以在工作空间下的`src/helloworld`目录中编写C++和Python程序，且两种语言的实现流程大致一致，主要包含如下步骤：
+
+1. 创建功能包；
+2. 编辑源文件；
+3. 编辑配置文件；
+4. 编译；
+5. 执行。
+
+#### 3.1.4 消息类型
+
+配置网络，且Go2连接PC后，执行如下指令查看Go2发布的ROS2话题：
+
+```bash
+ros2 topic list
+```
+
+可以看到Go2发布了很多话题，其中发布的`api/sport/request`话题，就是Go2订阅速度控制指令的话题。
+
+<p align="center">
+   <img src="readme_image/04.png" alt="Go2发布ROS2话题" style="width: 80%">
+</p>
+
+查看其接口格式如下所示：
+
+```bash
+ros2 topic info /api/sport/request
+```
+
+接口格式如下所示：
+
+```text
+Type: unitree_api/msg/Request
+Publisher count: 9
+Subscription count: 1
+```
+
+其接受的数据类型为`unitree_api/msg/Request`，由此可见，<u><strong>功能包需要添加对`unitree_api`的依赖</strong></u>
+。执行如下执行指令查看数据类型格式：
+
+```bash
+ros2 interface show unitree_api/msg/Request
+```
+
+数据类型格式如下所示：
+
+```text
+RequestHeader header
+	RequestIdentity identity
+		int64  id
+		int64 api_id
+	RequestLease lease
+		int64 id
+	RequestPolicy policy
+		int32 priority
+		bool noreply
+string parameter
+uint8[] binary
+```
+
+### 3.2 C++实现
+
+#### 3.2.1 创建功能包
+
+进入`unitree_go2_ws/src/helloworld`目录，调用指令创建C++功能包：
+
+```bash
+ros2 pkg create go2_helloworld --build-type ament_cmake --dependencies rclcpp unitree_api --node-name hello
+```
+
+此时，会自动生成`CMakeLists.txt`以及`package.xml`，其中，`go2_helloworld`为功能包名称，可以自定义；`--dependencies`后面添加了
+`rclcpp`和`unitree_api`两个依赖；`node-name`为节点名称，可以自定义，将自动生成`hello.cpp`源文件。
+
+#### 3.2.2 编辑配置文件
+
+在创建功能包时，便以添加了如下的依赖：
+
+```text
+find_package(ament_cmake REQUIRED)
+find_package(rclcpp REQUIRED)
+find_package(unitree_api REQUIRED)
+
+ament_target_dependencies(
+        hello
+        rclcpp
+        unitree_api
+)
+```
+
+但是还要在`CMakeLists.txt`添加对可执行文件的描述，增加如下内容：
+
+```text
+add_executable(hello src/hello.cpp)
+```
+
+#### 3.2.3 编辑源文件
+
+见[hello.cpp](./src/helloworld/helloworld/src/hello.cpp)
+
+其中，关键函数如下：
+
+```cpp
+rclcpp::Node::create_publisher<消息模板>("话题名称", qos);
+```
+
+用于创建发布者，`消息模板`替换为实际的消息类型，`话题名称`替换为实际的话题名称，`qos`为QoS配置。
+
+```cpp
+rclcpp::Node::create_wall_timer(std::chrono::milliseconds(周期时间),std::bind(回调函数, this));
+```
+
+用于创建定时器，`周期时间`替换为实际的周期时间，`回调函数`替换为实际的回调函数名称。
+
+```cpp
+unitree_api::msg::Request request;
+```
+
+用于创建发布对象
+
+```cpp
+request.header.identity.api_id = 1016;
+```
+
+配置发布对象，根据如下`unitree_api/msg/Request`数据类型模板定义：
+
+```text
+RequestHeader header
+	RequestIdentity identity
+		int64  id
+		int64 api_id
+	RequestLease lease
+		int64 id
+	RequestPolicy policy
+		int32 priority
+		bool noreply
+string parameter
+uint8[] binary
+```
+
+`/api/sport/request`官方指令代码如下所示：
+
+| api_id | 含义 |
+|--------|----|
+|        |    |
+
+```cpp
+rclcpp::init(argc, argv);
+```
+
+启动ROS2，读取命令行参数。
+
+```cpp
+rclcpp::spin(std::make_shared<HelloWorld>());
+```
+
+其中：
+
+- 'std::make_shared'：创建一个新的ROS2节点对象，类型为`HelloWorld`。
+- 'rclcpp::spin()'：启动ROS2节点的事件循环，开始处理回调函数和消息传递。
+
+| Spin类型                    | 作用         | 是否阻塞       |
+|---------------------------|------------|------------|
+| `rclcpp::spin(node)`      | 单线程，简单程序使用 | 阻塞(直到程序终止) |
+| `rclcpp::spin_some(node)` | 只处理一次回调    | 不阻塞        |
+| `MultiThreadedExecutor`   | 多线程，用于复杂系统 | 可以同时运行多个节点 |
+
+```cpp
+rclcpp::shutdown();
+```
+
+关闭ROS2及通信，释放资源。
+
+#### 3.2.4 编译
+
+执行如下指令编译功能包：
+
+```bash
+colcon build --packages-select helloworld
+```
+
+配置脚本(每次重新编译或打开终端都得执行，否则找不到可执行文件)：
+
+```bash
+source ./install/setup.bash
+```
+
+#### 3.2.5 执行
+
+执行如下指令运行功能包：
+
+```bash
+ros2 run helloworld hello
+```
