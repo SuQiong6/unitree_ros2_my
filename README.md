@@ -228,6 +228,12 @@ ROS2的通信机制基于发布-订阅模型(`Publish-Subscribe Model`)，其结
 订阅对象(`Subscription`)也是节点内部创建的，专门从话题中接收消息，即：聆听者。一有消息，就调用回调函数`topic_callback()`
 ，不需要自己轮询，中间件会自动触发。
 
+使用`rqt`工具可以便捷查看和发布。
+
+```bash
+rqt
+```
+
 ### 3.2 案例简介
 
 #### 3.2.1 需求
@@ -386,7 +392,7 @@ string parameter
 uint8[] binary
 ```
 
-`/api/sport/request`(高层控制)官方指令代码如下所示：
+其中，`/api/sport/request`(高层控制)官方指令代码如下所示：
 
 <a id="api_id_table"></a>
 
@@ -399,7 +405,7 @@ uint8[] binary
 |   1005   | 站立下降，控制机器人从站立姿势转变为其他姿势(如坐下或躺下)  |
 |   1006   | 恢复站立，控制及机器人在失去平衡后恢复到站立姿势        |
 |   1007   | 欧拉角控制，用于调整机器人的姿态(如俯仰、横滚、偏航)     |
-|   1008   | 移动，控制机器人进行移动，可能是直线移动或转向         |
+|   1008   | 移动，控制机器人进行移动，可以是直线移动或转向         |
 |   1009   | 坐下，控制机器人进入坐下姿势                  |
 |   1010   | 从坐下恢复站立，控制机器人从坐下姿势恢复到站立姿势       |
 |   1011   | 切换步态，切换机器人的步态(如行走、跑步、爬行等)       |
@@ -425,13 +431,19 @@ uint8[] binary
 |   1031   | 前跳，控制机器人执行前跳动作                  |
 |   1032   | 前扑，控制机器人执行前扑动作                  |
 
+<a id="parameter_example"></a>
+
+`parameter`是一个特定格式的字符串，实例如下所示：
+
+```text
+{"x": 0.2, "y": 0.0, "z": 0.5} // x对应纵向上的线速度，y对应横向上的线速度，z对应偏航的角速度
+```
+
 ```cpp
 rclcpp::init(argc, argv);
-```| `api_id` | 含义 |
-|:--------:|:--:|
-|          |    |
+```
 
-启动ROS2，读取命令行参数。
+用于初始化并启动ROS2，`argc`和`argv`为命令行参数。
 
 ```cpp
 rclcpp::spin(std::make_shared<HelloWorld>());
@@ -441,6 +453,8 @@ rclcpp::spin(std::make_shared<HelloWorld>());
 
 - 'std::make_shared'：创建一个新的ROS2节点对象，类型为`HelloWorld`。
 - 'rclcpp::spin()'：启动ROS2节点的事件循环，开始处理回调函数和消息传递。
+
+<a id="spin_types"></a>
 
 |          Spin类型           |     作用     |    是否阻塞    |
 |:-------------------------:|:----------:|:----------:|
@@ -620,6 +634,8 @@ float32[12] foot_speed_body // 足端相对于机体的速度(四个足端的Vx,
 
 其中，`mode`字段表示当前运动模式，其取值范围如下所示：
 
+<a id="mode_table"></a>
+
 | 代码 |        运动模式         |   含义    |
 |:--:|:-------------------:|:-------:|
 | 0  | idle, default stand | 空闲，默认站立 |
@@ -638,6 +654,8 @@ float32[12] foot_speed_body // 足端相对于机体的速度(四个足端的Vx,
 | 13 |     frontPounc      |   前扑    |
 
 `gait_type`字段表示当前步态类型，其取值范围如下所示：
+
+<a id="gait_type_table"></a>
 
 | 代码 |       步态类型       |   含义    |
 |:--:|:----------------:|:-------:|
@@ -792,6 +810,8 @@ uint16 keys // 控制器按键值
 
 `keys`字段表示遥控器按键值，其取值范围如下所示：
 
+<a id="keys_table"></a>
+
 |   按键   |   值   |
 |:------:|:-----:|
 |   L1   |   2   |
@@ -821,11 +841,11 @@ uint16 keys // 控制器按键值
 
 ### 4.2 机器人控制
 
-机器人运动控制和低层电机控制的消息接口，其中低层电机控制能够实现机器人的更精细控制。
+机器人高层运动控制和低层电机控制，其中低层电机控制能够实现机器人的更精细控制。
 
-#### 4.2.1 运动控制
+#### 4.2.1 高层运动控制
 
-Go2机器人的运动指令是通过请求响应的方式实现的，铜鼓哦订阅`/api/sport/request`话题，并发送`unitree_api/msg/Request`
+Go2机器人的高层运动指令是通过请求响应的方式实现的，通过订阅`/api/sport/request`话题，并发送`unitree_api/msg/Request`
 消息可以实现高层的运动控制。
 
 通过调用如下指令可以获取运动控制对应的消息接口类型：
@@ -860,7 +880,7 @@ uint8[] binary // 请求参数的二进制形式
 
 其中`api_id`表示运动模式，见[api_id表](#api_id_table)
 
-`parameter`是一个特定格式的字符串，实例如下所示：
+`parameter`是一个特定格式的字符串，见实例[parameter示例](#parameter_example)
 
 ```text
 {"x": 0.2, "y": 0.0, "z": 0.5} // x对应纵向上的线速度，y对应横向上的线速度，z对应偏航的角速度
@@ -868,12 +888,71 @@ uint8[] binary // 请求参数的二进制形式
 
 接口定义的源文件为`~/unitree_ros2/cyclonedds_ws/src/unitree/unitree_api/msg/Request.msg`。
 
-运动控制的完整例程位于`~/unitree_ros2/example/src/go2_stand_example.cpp`。
+高层运动控制可参考先前的C++和Python实现中的例程，见[hello.cpp](./src/helloworld/helloworld/src/hello.cpp)
+及[hello.py](./src/helloworld/helloworld_py/helloworld_py/hello.py)。
 
-编译完例程后，在终端中进入`unitree_ros2/example`目录并运行如下指令：
+### 4.2.2 低层电机控制
+
+<u><strong>注意：低层电机控制会和Go2运动控制服务`mcf`冲突(低版本固件为`sport_mode`)
+，因此在App中先关闭该服务后，方可运行低层电机控制</strong></u>。
+
+通过订阅`/lowcmd`话题，并发送`unitree_go/msg/LowCmd`可以实现对电机的例句、位置和速度控制。
+
+通过调用如下指令可以获取电机控制对应的消息接口的数据类型：
+
+```bash
+ros2 topic type /lowcmd
+```
+
+其数据类型为`unitree_go/msg/LowCmd`。
+
+通过执行如下指令，可以获取电机控制消息接口的数据结构：
+
+```bash
+ros2 interface show unitree_go/msg/LowCmd
+```
+
+其数据结构如下所示：
+
+```text
+uint8[2] head
+uint8 level_flag
+uint8 frame_reserve
+uint32[2] sn
+uint32[2] version
+uint16 bandwidth
+MotorCmd[20] motor_cmd // 电机控制指令
+	uint8 mode // 电机控制模式(FOC模式(工作模式): 0x01，stop模式(待机模式): 0x00)
+	float32 q // 关节目标位置(rad)
+	float32 dq // 关节目标速度(rad/s)
+	float32 tau // 关节目标力矩(N)
+	float32 kp // 关节刚度系数
+	float32 kd // 关节阻尼系数
+	uint32[3] reserve // 保留位
+BmsCmd bms_cmd
+	uint8 off
+	uint8[3] reserve
+uint8[40] wireless_remote
+uint8[12] led
+uint8[2] fan
+uint8 gpio
+uint32 reserve
+uint32 crc
+```
+
+接口定义的源文件为`~/unitree_ros2/cyclonedds_ws/src/unitree/unitree_go/msg/LowCmd.msg`。
+
+低层运动控制的完整例程位于`~/unitree_ros2/example/src/go2_stand_example.cpp`。
+
+编译完例程后，在终端中进入`unitree_ros2/example`目录并运行如下指令(需要先关闭`mcf`运控服务)：
 
 ```bash
 ./install/unitree_ros2_example/bin/go2_stand_example
 ```
 
 Go2机器人将控制12个电机分段运动至三个目标角度，实现站立。
+
+## 第五章 unitree go2 ROS2基础功能包
+
+Unitree Go2的低层基于DDS实现，天然支持ROS2，可以很方便地在ROS2下进行二次开发。为了提高开发效率，可以为Go2开发一些基础且常用的功能包。
+
