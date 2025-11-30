@@ -389,7 +389,7 @@ uint8[] binary
 `/api/sport/request`官方指令代码如下所示：
 
 | `api_id` | 含义 |
-|----------|----|
+|:--------:|:--:|
 |          |    |
 
 ```cpp
@@ -407,11 +407,11 @@ rclcpp::spin(std::make_shared<HelloWorld>());
 - 'std::make_shared'：创建一个新的ROS2节点对象，类型为`HelloWorld`。
 - 'rclcpp::spin()'：启动ROS2节点的事件循环，开始处理回调函数和消息传递。
 
-| Spin类型                    | 作用         | 是否阻塞       |
-|---------------------------|------------|------------|
-| `rclcpp::spin(node)`      | 单线程，简单程序使用 | 阻塞(直到程序终止) |
-| `rclcpp::spin_some(node)` | 只处理一次回调    | 不阻塞        |
-| `MultiThreadedExecutor`   | 多线程，用于复杂系统 | 可以同时运行多个节点 |
+|          Spin类型           |     作用     |    是否阻塞    |
+|:-------------------------:|:----------:|:----------:|
+|   `rclcpp::spin(node)`    | 单线程，简单程序使用 | 阻塞(直到程序终止) |
+| `rclcpp::spin_some(node)` |  只处理一次回调   |    不阻塞     |
+|  `MultiThreadedExecutor`  | 多线程，用于复杂系统 | 可以同时运行多个节点 |
 
 ```cpp
 rclcpp::shutdown();
@@ -534,8 +534,9 @@ ros2 run helloworld_py hello
 
 #### 3.3.1 高层状态获取
 
-高层状态为机器人的速度、位置、足端位置等与运动相关的状态。高层状态的获取可以通过订阅`lf/sportmodestate`或`sportmodestate`
-话题实现，其中`lf`表示低频率。
+高层状态为机器人的速度、位置、足端位置等与运动相关的状态。高层状态的获取可以通过订阅`/lf/sportmodestate`、
+`/mf/sportmodestate`或`/sportmodestate`
+话题实现，其中`lf`表示低频率(20hz)，`mf`表示中频率(200Hz)，无前缀表示高频率(500Hz)。
 
 ```bash
 ros2 topic type /sportmodestate
@@ -558,56 +559,145 @@ ros2 interface show unitree_go/msg/SportModeState
 数据结构如下所示：
 
 ```text
-TimeSpec stamp
+TimeSpec stamp // 时间戳
 	int32 sec // 秒
 	uint32 nanosec // 纳秒
 uint32 error_code // 错误代码
 IMUState imu_state // IMU状态
 	float32[4] quaternion // 四元数
-	float32[3] gyroscope // 角速度
-	float32[3] accelerometer // 加速度
+	float32[3] gyroscope // 角速度(rad/s)
+	float32[3] accelerometer // 加速度(rad/s^2)
 	float32[3] rpy // 欧拉角
-	int8 temperature // 传感器温度
-uint8 mode // 运动模式
-float32 progress // 是否动作执行状态: 0. dance false; 1. dance true
-uint8 gait_type // 步态类型
-float32 foot_raise_height // 抬腿高度
-float32[3] position // 当前位置
-float32 body_height // 机体高度
-float32[3] velocity // 线速度
-float32 yaw_speed // 角速度
-float32[4] range_obstacle // 障碍物范围
-int16[4] foot_force // 足端力数值
-float32[12] foot_position_body // 足端相对于机体的位置
-float32[12] foot_speed_body // 足端相对于机体的速度
+	int8 temperature // IMU温度(℃)
+uint8 mode // 运动模式(见下表)
+float32 progress // 是否动作执行状态: 0. false; 1. true
+uint8 gait_type // 步态类型(见下表)
+float32 foot_raise_height // 抬腿高度(默认0.09m)
+float32[3] position // 当前位置(x,y,z)(m)
+float32 body_height // 机体高度(m)
+float32[3] velocity // 线速度(m/s)
+float32 yaw_speed // 角速度(rad/s)
+float32[4] range_obstacle // 障碍物范围(前、后、左、右)(m)
+int16[4] foot_force // 足端力数值(F_front_L,F_front_R,F_rear_L,F_rear_R)(N)
+float32[12] foot_position_body // 足端相对于机体的位置(四个足端的x,y,z)
+float32[12] foot_speed_body // 足端相对于机体的速度(四个足端的Vx,Vy,Vz)
 ```
 
 其中，`mode`字段表示当前运动模式，其取值范围如下所示：
 
-| 代码 | 运动模式                | 含义      |
-|----|---------------------|---------|
+| 代码 |        运动模式         |   含义    |
+|:--:|:-------------------:|:-------:|
 | 0  | idle, default stand | 空闲，默认站立 |
-| 1  | balanceStand        | 平衡站立    |
-| 2  | pose                | 姿态调整    |
-| 3  | locomotion          | 运动行走    |
-| 4  | reserve             | 预留      |
-| 5  | lieDown             | 趴下      |
-| 6  | jointLock           | 关节锁定    |
-| 7  | damping             | 阻尼模式    |
-| 8  | recoveryStand       | 恢复站立    |
-| 9  | reserve             | 预留      |
-| 10 | sit                 | 坐下      |
-| 11 | frontFlip           | 前空翻     |
-| 12 | frontJump           | 前跳      |
-| 13 | frontPounc          | 前扑      |
+| 1  |    balanceStand     |  平衡站立   |
+| 2  |        pose         |  姿态调整   |
+| 3  |     locomotion      |  运动行走   |
+| 4  |       reserve       |   预留    |
+| 5  |       lieDown       |   趴下    |
+| 6  |      jointLock      |  关节锁定   |
+| 7  |       damping       |  阻尼模式   |
+| 8  |    recoveryStand    |  恢复站立   |
+| 9  |       reserve       |   预留    |
+| 10 |         sit         |   坐下    |
+| 11 |      frontFlip      |   前空翻   |
+| 12 |      frontJump      |   前跳    |
+| 13 |     frontPounc      |   前扑    |
 
 `gait_type`字段表示当前步态类型，其取值范围如下所示：
 
-| 代码 | 步态类型             | 含义      |
-|----|------------------|---------|
-| 0  | idle             | 空闲      |
-| 1  | trot             | 小跑      |
-| 2  | run              | 奔跑      |
-| 3  | climb stair      | 爬楼梯     |
+| 代码 |       步态类型       |   含义    |
+|:--:|:----------------:|:-------:|
+| 0  |       idle       |   空闲    |
+| 1  |       trot       |   小跑    |
+| 2  |       run        |   奔跑    |
+| 3  |   climb stair    |   爬楼梯   |
 | 4  | forwardDownStair | 下楼梯(前向) |
-| 5  | adjust           | 调整      |
+| 5  |      adjust      |   调整    |
+
+`progress`表示当前动作的执行状态，如果正在执行动作则为`1`，否则为`0`。
+
+`range_obstacle`表示设定的障碍物范围，分别对应前、后、左、右四个方向，单位为米(m)。当Go2检测到障碍物进入该范围时(默认2m)
+，会自动停止运动以避免碰撞。
+
+读取高层状态的完整例程位于`~/unitree_ros2/wxample/src/readd_motion_state.cpp`。编译完历程后，在终端中进入
+`unitree_ros2/example`目录并运行如下指令：
+
+```bash
+./install/unitree_ros2_example/bin/read_motion_state
+```
+
+#### 3.3.2 低层状态获取
+
+低层状态为机器人的关节电机、电源信息等低层状态。通过订阅`/lf/lowstate`或`lowstate`话题，可以实现低层状态的获取。其中`lf`
+表示低频率(20Hz)，无前缀表示高频率(500Hz)。
+
+通过调用如下指令可以获取低层状态对应的消息接口类型：
+
+```bash
+ros2 topic type /lowstate
+```
+
+或
+
+```bash
+ros2 topic type /lf/lowstate
+```
+
+其数据类型均为`unitree_go/msg/LowState`。
+
+通过如下指令，可以获取低层状态消息接口的数据结构：
+
+```bash
+ros2 interface show unitree_go/msg/LowState
+```
+
+数据结构如下所示：
+
+```text
+uint8[2] head
+uint8 level_flag
+uint8 frame_reserve
+uint32[2] sn
+uint32[2] version
+uint16 bandwidth
+IMUState imu_state
+	float32[4] quaternion
+	float32[3] gyroscope
+	float32[3] accelerometer
+	float32[3] rpy
+	int8 temperature
+MotorState[20] motor_state // 电机状态
+	uint8 mode // 运动模式
+	float32 q
+	float32 dq
+	float32 ddq
+	float32 tau_est
+	float32 q_raw
+	float32 dq_raw
+	float32 ddq_raw
+	int8 temperature
+	uint32 lost
+	uint32[2] reserve
+BmsState bms_state
+	uint8 version_high
+	uint8 version_low
+	uint8 status
+	uint8 soc
+	int32 current
+	uint16 cycle
+	int8[2] bq_ntc
+	int8[2] mcu_ntc
+	uint16[15] cell_vol
+int16[4] foot_force
+int16[4] foot_force_est
+uint32 tick
+uint8[40] wireless_remote
+uint8 bit_flag
+float32 adc_reel
+int8 temperature_ntc1
+int8 temperature_ntc2
+float32 power_v
+float32 power_a
+uint16[4] fan_frequency
+uint32 reserve
+uint32 crc
+```
