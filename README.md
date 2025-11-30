@@ -427,7 +427,7 @@ rclcpp::shutdown();
 colcon build --packages-select helloworld
 ```
 
-配置脚本(每次重新编译或打开终端都得执行，否则找不到可执行文件)：
+刷新环境变量，每次重新编译或打开终端都得执行，否则找不到可执行文件)：
 
 ```bash
 source ./install/setup.bash
@@ -523,4 +523,91 @@ source ./install/setup.bash
 ros2 run helloworld_py hello
 ```
 
-## 第二章 unitree go2消息接口
+## 第三章 unitree go2消息接口
+
+在ROS2中消息接口是节点间通信的核心，定义了数据的结构和交互方式。通常使用标准化通信格式及解耦节点逻辑(
+也就是支持多个节点使用同一话题)，支持跨语言开发，并确保系统模块化和可扩展性，是ROS2高效通信和写作的基础。
+
+### 3.1 状态获取
+
+介绍一系列消息接口，用于获取Go2的速度、位置、阻断信息、关节电机状态、电源信息、遥控器摇杆数据及遥控器按键值等信息。
+
+#### 3.3.1 高层状态获取
+
+高层状态为机器人的速度、位置、足端位置等与运动相关的状态。高层状态的获取可以通过订阅`lf/sportmodestate`或`sportmodestate`
+话题实现，其中`lf`表示低频率。
+
+```bash
+ros2 topic type /sportmodestate
+```
+
+或
+
+```bash
+ros2 topic type /lf/sportmodestate
+```
+
+其数据类型为均为`unitree_go/msg/SportModeState`。
+
+通过如下指令，可以获取高层状态消息接口的数据结构：
+
+```bash
+ros2 interface show unitree_go/msg/SportModeState
+```
+
+数据结构如下所示：
+
+```text
+TimeSpec stamp
+	int32 sec // 秒
+	uint32 nanosec // 纳秒
+uint32 error_code // 错误代码
+IMUState imu_state // IMU状态
+	float32[4] quaternion // 四元数
+	float32[3] gyroscope // 角速度
+	float32[3] accelerometer // 加速度
+	float32[3] rpy // 欧拉角
+	int8 temperature // 传感器温度
+uint8 mode // 运动模式
+float32 progress // 是否动作执行状态: 0. dance false; 1. dance true
+uint8 gait_type // 步态类型
+float32 foot_raise_height // 抬腿高度
+float32[3] position // 当前位置
+float32 body_height // 机体高度
+float32[3] velocity // 线速度
+float32 yaw_speed // 角速度
+float32[4] range_obstacle // 障碍物范围
+int16[4] foot_force // 足端力数值
+float32[12] foot_position_body // 足端相对于机体的位置
+float32[12] foot_speed_body // 足端相对于机体的速度
+```
+
+其中，`mode`字段表示当前运动模式，其取值范围如下所示：
+
+| 代码 | 运动模式                | 含义      |
+|----|---------------------|---------|
+| 0  | idle, default stand | 空闲，默认站立 |
+| 1  | balanceStand        | 平衡站立    |
+| 2  | pose                | 姿态调整    |
+| 3  | locomotion          | 运动行走    |
+| 4  | reserve             | 预留      |
+| 5  | lieDown             | 趴下      |
+| 6  | jointLock           | 关节锁定    |
+| 7  | damping             | 阻尼模式    |
+| 8  | recoveryStand       | 恢复站立    |
+| 9  | reserve             | 预留      |
+| 10 | sit                 | 坐下      |
+| 11 | frontFlip           | 前空翻     |
+| 12 | frontJump           | 前跳      |
+| 13 | frontPounc          | 前扑      |
+
+`gait_type`字段表示当前步态类型，其取值范围如下所示：
+
+| 代码 | 步态类型             | 含义      |
+|----|------------------|---------|
+| 0  | idle             | 空闲      |
+| 1  | trot             | 小跑      |
+| 2  | run              | 奔跑      |
+| 3  | climb stair      | 爬楼梯     |
+| 4  | forwardDownStair | 下楼梯(前向) |
+| 5  | adjust           | 调整      |
