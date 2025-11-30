@@ -386,7 +386,9 @@ string parameter
 uint8[] binary
 ```
 
-`/api/sport/request`官方指令代码如下所示：
+`/api/sport/request`(高层控制)官方指令代码如下所示：
+
+<a id="api_id_table"></a>
 
 | `api_id` | 含义                              |
 |:--------:|:--------------------------------|
@@ -856,7 +858,7 @@ string parameter // 请求的参数，一个字符串，用于传递具体的控
 uint8[] binary // 请求参数的二进制形式
 ```
 
-其中`api_id`表示运动模式，见[api_id表](./README.md#L389)
+其中`api_id`表示运动模式，见[api_id表](#api_id_table)
 
 `parameter`是一个特定格式的字符串，实例如下所示：
 
