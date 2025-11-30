@@ -270,13 +270,13 @@ ros2 topic list
    <img src="readme_image/04.png" alt="Go2发布ROS2话题" style="width: 80%">
 </p>
 
-查看其接口格式如下所示：
+查看其数据类型如下所示：
 
 ```bash
 ros2 topic info /api/sport/request
 ```
 
-接口格式如下所示：
+数据类型如下所示：
 
 ```text
 Type: unitree_api/msg/Request
@@ -284,14 +284,14 @@ Publisher count: 9
 Subscription count: 1
 ```
 
-其接受的数据类型为`unitree_api/msg/Request`，由此可见，<u><strong>功能包需要添加对`unitree_api`的依赖</strong></u>
-。执行如下执行指令查看数据类型格式：
+其接收的数据类型为`unitree_api/msg/Request`，由此可见，<u><strong>功能包需要添加对`unitree_api`的依赖</strong></u>
+。执行如下执行指令查看数据格式：
 
 ```bash
 ros2 interface show unitree_api/msg/Request
 ```
 
-数据类型格式如下所示：
+数据格式如下所示：
 
 ```text
 RequestHeader header
@@ -370,7 +370,7 @@ unitree_api::msg::Request request;
 request.header.identity.api_id = 1016;
 ```
 
-配置发布对象字段，根据如下`unitree_api/msg/Request`数据类型模板定义：
+配置发布对象字段，根据如下`unitree_api/msg/Request`数据类型定义配置字段：
 
 ```text
 RequestHeader header
@@ -388,13 +388,46 @@ uint8[] binary
 
 `/api/sport/request`官方指令代码如下所示：
 
-| `api_id` | 含义 |
-|:--------:|:--:|
-|          |    |
+| `api_id` | 含义                              |
+|:--------:|:--------------------------------|
+|   1001   | 阻尼控制                            |
+|   1002   | 平衡站立，控制机器人进入平衡站立状态，保持直立和稳定      |
+|   1003   | 停止运动，停止机器人的所有运动，使其立即停止          |
+|   1004   | 站立，控制机器人从其他姿势(如坐下或躺下)恢复到站立姿势    |
+|   1005   | 站立下降，控制机器人从站立姿势转变为其他姿势(如坐下或躺下)  |
+|   1006   | 恢复站立，控制及机器人在失去平衡后恢复到站立姿势        |
+|   1007   | 欧拉角控制，用于调整机器人的姿态(如俯仰、横滚、偏航)     |
+|   1008   | 移动，控制机器人进行移动，可能是直线移动或转向         |
+|   1009   | 坐下，控制机器人进入坐下姿势                  |
+|   1010   | 从坐下恢复站立，控制机器人从坐下姿势恢复到站立姿势       |
+|   1011   | 切换步态，切换机器人的步态(如行走、跑步、爬行等)       |
+|   1012   | 触发，可能用于触发某个特定的动作或事件             |
+|   1013   | 身体高度调整，调整机器人的身体高度               |
+|   1014   | 脚部抬起高度调整，调整机器人脚部的抬起高度           |
+|   1015   | 速度级别调整，调整机器人脚部的抬起高度             |
+|   1016   | 打招呼，控制机器人执行"打招呼"动作              |
+|   1017   | 伸展，控制机器人执行"伸展"动作                |
+|   1018   | 轨迹跟随，控制机器人按照预定的轨迹进行移动           |
+|   1019   | 连续步态，控制机器人进行连续的步态运动             |
+|   1020   | 内容，可能用于控制机器人显示或执行某种动作(如播放视频或音频) |
+|   1021   | 打滚，控制机器人执行"打滚"或"翻滚"动作           |
+|   1022   | 舞蹈1，控制机器人执行第一种舞蹈动作              |
+|   1023   | 舞蹈2，控制机器人执行第二种舞蹈动作              |
+|   1024   | 获取身体高度，获取机器人当前的身体高度             |
+|   1025   | 获取脚部抬起高度，获取机器人当前脚部的抬起高度         |
+|   1026   | 获取速度级别，获取机器人当前的运动速度级别           |
+|   1027   | 切换操纵杆，切换操纵杆的控制模式或功能             |
+|   1028   | 姿态，控制机器人进入特定的姿态或姿势              |
+|   1029   | 刮擦，控制机器人执行"刮擦"动作                |
+|   1030   | 前空翻，控制机器人执行前空翻动作                |
+|   1031   | 前跳，控制机器人执行前跳动作                  |
+|   1032   | 前扑，控制机器人执行前扑动作                  |
 
 ```cpp
 rclcpp::init(argc, argv);
-```
+```| `api_id` | 含义 |
+|:--------:|:--:|
+|          |    |
 
 启动ROS2，读取命令行参数。
 
@@ -523,16 +556,16 @@ source ./install/setup.bash
 ros2 run helloworld_py hello
 ```
 
-## 第三章 unitree go2消息接口
+## 第四章 unitree go2消息接口
 
 在ROS2中消息接口是节点间通信的核心，定义了数据的结构和交互方式。通常使用标准化通信格式及解耦节点逻辑(
 也就是支持多个节点使用同一话题)，支持跨语言开发，并确保系统模块化和可扩展性，是ROS2高效通信和写作的基础。
 
-### 3.1 状态获取
+### 4.1 状态获取
 
 介绍一系列消息接口，用于获取Go2的速度、位置、阻断信息、关节电机状态、电源信息、遥控器摇杆数据及遥控器按键值等信息。
 
-#### 3.3.1 高层状态获取
+#### 4.1.1 高层状态获取
 
 高层状态为机器人的速度、位置、足端位置等与运动相关的状态。高层状态的获取可以通过订阅`/lf/sportmodestate`、
 `/mf/sportmodestate`或`/sportmodestate`
@@ -566,7 +599,7 @@ uint32 error_code // 错误代码
 IMUState imu_state // IMU状态
 	float32[4] quaternion // 四元数
 	float32[3] gyroscope // 角速度(rad/s)
-	float32[3] accelerometer // 加速度(rad/s^2)
+	float32[3] accelerometer // 加速度(m/s^2)
 	float32[3] rpy // 欧拉角
 	int8 temperature // IMU温度(℃)
 uint8 mode // 运动模式(见下表)
@@ -625,7 +658,7 @@ float32[12] foot_speed_body // 足端相对于机体的速度(四个足端的Vx,
 ./install/unitree_ros2_example/bin/read_motion_state
 ```
 
-#### 3.3.2 低层状态获取
+#### 4.1.2 低层状态获取
 
 低层状态为机器人的关节电机、电源信息等低层状态。通过订阅`/lf/lowstate`或`lowstate`话题，可以实现低层状态的获取。其中`lf`
 表示低频率(20Hz)，无前缀表示高频率(500Hz)。
@@ -653,28 +686,28 @@ ros2 interface show unitree_go/msg/LowState
 数据结构如下所示：
 
 ```text
-uint8[2] head
+uint8[2] head // 请求头
 uint8 level_flag
 uint8 frame_reserve
 uint32[2] sn
 uint32[2] version
 uint16 bandwidth
-IMUState imu_state
-	float32[4] quaternion
-	float32[3] gyroscope
-	float32[3] accelerometer
-	float32[3] rpy
+IMUState imu_state // IMU状态
+	float32[4] quaternion // 四元数
+	float32[3] gyroscope // 角速度(rad/s)
+	float32[3] accelerometer // 加速度(m/s^s)
+	float32[3] rpy // 欧拉角
 	int8 temperature
 MotorState[20] motor_state // 电机状态
 	uint8 mode // 运动模式
-	float32 q
-	float32 dq
-	float32 ddq
-	float32 tau_est
-	float32 q_raw
-	float32 dq_raw
-	float32 ddq_raw
-	int8 temperature
+	float32 q // 当前角度(rad)
+	float32 dq // 当前角速度(rad/s)
+	float32 ddq // 当前角加速度(rad/s^2)
+	float32 tau_est // 估计的外力(N)
+	float32 q_raw // 当前角度原始数值
+	float32 dq_raw // 当前角速度原始数值
+	float32 ddq_raw // 当前角加速度原始数值
+	int8 temperature // 温度
 	uint32 lost
 	uint32[2] reserve
 BmsState bms_state
@@ -701,3 +734,144 @@ uint16[4] fan_frequency
 uint32 reserve
 uint32 crc
 ```
+
+接口定义的源文件为`~/unitree_ros2/cyclonedds_ws/src/unitree/unitree_go/msg/LowState.msg`。
+
+读取高低层状态的完整例程位于`~/unitree_ros2/example/src/read_low_state.cpp`。
+
+编译完例程后，在终端中进入`unitree_ros2/example`目录并运行如下指令：
+
+```bash
+./install/unitree_ros2_example/bin/read_low_state
+```
+
+输出结果如下所示：
+
+```text
+[INFO] [1764511413.424412382] [low_state_suber]: Foot force -- foot0: 26; foot1: 39; foot2: 41; foot3: 40
+[INFO] [1764511413.424416382] [low_state_suber]: Estimated foot force -- foot0: 0; foot1: 0; foot2: 0; foot3: 0
+[INFO] [1764511413.424420342] [low_state_suber]: Battery state -- current: 1.333089; voltage: 31.181854
+[INFO] [1764511413.426467839] [low_state_suber]: Euler angle -- roll: -0.032517; pitch: 0.001954; yaw: 0.030182
+[INFO] [1764511413.426473629] [low_state_suber]: Quaternion -- qw: 0.999753; qx: -0.016271; qy: 0.000731; qz: 0.015104
+[INFO] [1764511413.426478589] [low_state_suber]: Gyroscope -- wx: -0.008522; wy: 0.005326; wz: -0.014914
+[INFO] [1764511413.426483349] [low_state_suber]: Accelerometer -- ax: -0.136469; ay: -0.262165; az: 9.381680
+[INFO] [1764511413.426488209] [low_state_suber]: Motor state -- num: 0; q: -0.030012; dq: -0.038755; ddq: 0.000000; tau: 0.222645
+[INFO] [1764511413.426495449] [low_state_suber]: Motor state -- num: 1; q: 0.673568; dq: 0.038755; ddq: 0.000000; tau: 0.667934
+...
+```
+
+#### 4.1.3 遥控器状态获取
+
+通过订阅`/wirelesscontroller`话题可获取遥控器的摇杆数值和按键数值。
+
+通过调用如下指令可以获取遥控器状态对应的消息接口类型：
+
+```bash
+ros2 topic type /wirelesscontroller
+```
+
+其输出结果为`unitree_go/msg/WirelessController`。
+
+通过如下指令，可以获取遥控器状态消息接口的数据结构：
+
+```bash
+ros2 interface show unitree_go/msg/WireLessController
+```
+
+数据结构如下所示：
+
+```text
+float32 lx // 左摇杆x方向(右方向为正，范围(-1, +1))
+float32 ly // 左摇杆y方向(上方向为正，范围(-1, +1))
+float32 rx // 右摇杆x方向(右方向为正，范围(-1, +1))
+float32 ry // 右摇杆y方向(上方向为正，范围(-1, +1))
+uint16 keys // 控制器按键值
+```
+
+`keys`字段表示遥控器按键值，其取值范围如下所示：
+
+|   按键   |   值   |
+|:------:|:-----:|
+|   L1   |   2   |
+|   L2   |  32   |
+|   R1   |   1   |
+|   R2   |  16   |
+|   Up   | 4096  |
+|  Down  | 16384 |
+|  Left  | 32768 |
+| Right  | 8192  |
+|   X    | 1042  |
+|   Y    | 2048  |
+|   A    |  256  |
+|   B    |  512  |
+| Select |   8   |
+|   F1   |  64   |
+|   F3   |  128  |
+| Start  |   4   |
+
+读取控制器状态的完整例程位于`~/unitree_ros2/example/src/read_wireless_controller.cpp`。
+
+编译完历程后，在终端中进入`unitree_ros2/example`目录并运行如下指令：
+
+```bash
+./install/unitree_ros2_example/bin/read_wireless_controller
+```
+
+### 4.2 机器人控制
+
+机器人运动控制和低层电机控制的消息接口，其中低层电机控制能够实现机器人的更精细控制。
+
+#### 4.2.1 运动控制
+
+Go2机器人的运动指令是通过请求响应的方式实现的，铜鼓哦订阅`/api/sport/request`话题，并发送`unitree_api/msg/Request`
+消息可以实现高层的运动控制。
+
+通过调用如下指令可以获取运动控制对应的消息接口类型：
+
+```bash
+ros2 topic type /api/sport/request
+```
+
+其数据类型为`unitree_api/msg/Request`。
+
+通过如下指令，可以获取运动控制消息接口的数据结构：
+
+```bash
+ros2 interface show unitree_api/msg/Request
+```
+
+数据结构如下所示：
+
+```text
+RequestHeader header // 请求头
+	RequestIdentity identity // 请求身份表示，用于唯一标识请求的来源和类型
+		int64  id // 请求的唯一标识符(ID)，一般用当前时间戳表示
+		int64 api_id // 运动模式的标识符，每种运动模式都有其唯一标识符
+	RequestLease lease // 租约(Lease)是一种用于管理资源访问权限的机制
+		int64 id // 表示租约ID，一般默认0即可
+	RequestPolicy policy // 请求的策略配置，用于定义请求的优先级和处理方式
+		int32 priority // 请求的优先级，1表示高优先级会优先处理，0表示先入先出顺序处理
+		bool noreply // 是否不需要回复。true表示服务器在处理完请求后不会发送响应
+string parameter // 请求的参数，一个字符串，用于传递具体的控制指令
+uint8[] binary // 请求参数的二进制形式
+```
+
+其中`api_id`表示运动模式，见[api_id表](./README.md#L389)
+
+`parameter`是一个特定格式的字符串，实例如下所示：
+
+```text
+{"x": 0.2, "y": 0.0, "z": 0.5} // x对应纵向上的线速度，y对应横向上的线速度，z对应偏航的角速度
+```
+
+接口定义的源文件为`~/unitree_ros2/cyclonedds_ws/src/unitree/unitree_api/msg/Request.msg`。
+
+运动控制的完整例程位于`~/unitree_ros2/example/src/go2_stand_example.cpp`。
+
+编译完例程后，在终端中进入`unitree_ros2/example`目录并运行如下指令：
+
+```bash
+./install/unitree_ros2_example/bin/go2_stand_example
+```
+
+Go2机器人将控制12个电机分段运动至三个目标角度，实现站立。
