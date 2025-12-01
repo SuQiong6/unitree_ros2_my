@@ -23,7 +23,7 @@ class Go2StateAndCloudNode(Node):
             10
         )
 
-        # 和 URDF 一一对应的 12 个关节名
+        # URDF一一对应的 12 个关节名
         self.joint_names = [
             "FR_hip_joint", "FR_thigh_joint", "FR_calf_joint",
             "FL_hip_joint", "FL_thigh_joint", "FL_calf_joint",
@@ -31,7 +31,7 @@ class Go2StateAndCloudNode(Node):
             "RL_hip_joint", "RL_thigh_joint", "RL_calf_joint",
         ]
 
-        # ========= 2) PointCloud2 处理 =========
+        # ========= 2) PointCloud2处理 =========
         # 原始点云话题
         raw_cloud_topic = "/utlidar/cloud"
         # 处理后的点云话题
@@ -79,7 +79,7 @@ class Go2StateAndCloudNode(Node):
 
         self.joint_pub.publish(js)
 
-    # ========== 点云回调：改 frame_id + 转发 ==========
+    # ========== 点云回调：改frame_id并转发 ==========
     def cloud_cb(self, msg: PointCloud2):
         cloud = msg
         cloud.header.frame_id = self.lidar_frame_id
