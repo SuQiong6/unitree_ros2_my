@@ -342,7 +342,8 @@ ament_target_dependencies(
 )
 ```
 
-但是还要在`CMakeLists.txt`添加对可执行文件的描述，增加如下内容：
+但是还要在`CMakeLists.txt`添加对可执行文件的描述，增加如下内容(如果`ros2 pkg create`
+时指定了节点名称，则不需要再对其进行配置可执行文件路径)：
 
 ```text
 add_executable(hello src/hello.cpp)
@@ -1036,3 +1037,41 @@ ros2 pkg create go2_teleop_ctrl_keyboard --build-type ament_python --dependencie
 消息。为了将ROS2生态的功能模块(如导航、键盘控制等)移植到Go2，本节将编写一个桥接功能包，用于将`Twist`消息转换为`Request`
 消息。通过这种方式，`Twist`消息可以间接控制Go2的运动。
 
+#### 5.2.1 功能简介以及实现分析
+
+需求：编写ROS2节点，该节点可以将`geometry_msgs/msg/Twist`消息转换成`unitree_api/msg/Request`消息以控制Go2运动。
+
+该功能的实现核心是数据的传递，主要关注以下几点：
+
+- 订阅对象：订阅`geometry_msgs/msg/Twist`消息，该消息通常由导航或键盘控制等功能包发布；
+- 消息转换：解析`geometry_msgs/msg/Twist`消息，并生成`unitree_api/msg/Request`消息；
+- 发布对象：发布`unitree_api/msg/Request`消息。
+
+由于`geometry_msgs/msg/Twist`消息包含的内容有限，因此仅实现一般速度指令的转换，例如线速度和角速度。
+
+主要步骤如下：
+
+1. 编写节点实现；
+2. 编辑配置文件；
+3. 编译；
+4. 执行。
+
+该功能采用C++和Python分别实现，二者都遵循上述实现流程。
+
+终端下进入工作空间的`src/base`目录，调用如下指令分别创建C++功能包和Python功能包：
+
+```bash
+ros2 pkg create go2_twist_bridge --build-type ament_cmake --dependencies rclcpp geometry_msgs unitree_api --node-name go2_twist_bridge
+ros2 pkg create go2_twist_bridge_py --build-type ament_python --dependencies rclpy geometry_msgs unitree_api --node-name go2_twist_bridge_py
+```
+
+#### 5.2.2 C++桥接功能实现
+
+复制`~/unitree_ros2/example/src/include`目录下的`nlohmann`目录，复制到当前功能包的`include`目录下。
+
+在`include`目录下，新建`sport_mode.hpp`
+文件。该文件定义了一些机器人运动所需的协议码，见[sport_mode.hpp](./src/base/go2_twist_bridge/include/sport_mode.hpp)。
+
+之后重新加载`CMakeLists.txt`文件。
+
+编辑`src`目录下的功能包源文件，见[go2_twist_bridge.cpp](./src/base/go2_twist_bridge/src/go2_twist_bridge.cpp)。
