@@ -16,6 +16,44 @@ import tty
 from typing import List, AnyStr
 import threading
 import json
+import time
+
+# 定义使用文档
+msg = """
+This node takes keypresses from keyboard and publishes them 
+as unitree_api/msg/Request messages. It works best with a US keyboard layout.
+-----------------------------
+Moving around:
+   q    w    e
+   a         d
+   z    s    c
+   
+For Holonomic mode (strafing), hold down the shift key:
+-----------------------------
+   Q    W    E
+   A         D
+   Z         C
+
+For stoping movement, and change to balance stand: 
+
+holding down the shift key and press 's' key:
+
+anything else : do nothing
+
+r/t : increase/decrease max speeds by 10%
+f/g : increase/decrease only linear speed by 10%
+v/b : increase/decrease only angular speed by 10%
+
+h: Greet
+j: Front Jump
+k: Stretch
+n: Sit down
+m: Stand Up from Sitting
+y: Dance 1
+u: Dance 2
+
+Ctrl-C to quit
+"""
 
 # 定义常量字典
 
@@ -51,7 +89,45 @@ ROBOT_SPORT_API_IDS = {
     "SCRAPE": 1029,  # 刮擦动作
     "FRONTFLIP": 1030,  # 前空翻
     "FRONTJUMP": 1031,  # 前跳
-    "FRONTPOUNCE": 1032,  # 前扑 / 猛扑
+    "FRONTPOUNCE": 1032  # 前扑 / 猛扑
+}
+
+sportMode = {
+    'h': ROBOT_SPORT_API_IDS["HELLO"],
+    'j': ROBOT_SPORT_API_IDS["FRONTJUMP"],
+    'k': ROBOT_SPORT_API_IDS["STRETCH"],
+    'n': ROBOT_SPORT_API_IDS["SIT"],
+    'm': ROBOT_SPORT_API_IDS["RISESIT"],
+    'y': ROBOT_SPORT_API_IDS["DANCE1"],
+    'u': ROBOT_SPORT_API_IDS["DANCE2"]
+}
+
+moveBindings = {
+    'w': (1, 0, 0, 0),  # x*1, y*0, z*0, yaw*0 (没有z方向线速度，有角速度)
+    'e': (1, 0, 0, -1),
+    'a': (0, 0, 0, 1),
+    'd': (0, 0, 0, -1),
+    'q': (1, 0, 0, 1),
+    's': (-1, 0, 0, 0),
+    'c': (-1, 0, 0, 1),
+    'z': (-1, 0, 0, -1),
+    'E': (1, -1, 0, 0),
+    'W': (1, 0, 0, 0),
+    'A': (0, 1, 0, 0),
+    'D': (0, -1, 0, 0),
+    'Q': (1, 1, 0, 0),
+    'S': (0, 0, 0, 0),
+    'C': (-1, -1, 0, 0),
+    'Z': (-1, 1, 0, 0)
+}
+
+speedBindings = {
+    'r': (1.1, 1.1),
+    't': (.9, .9),
+    'f': (1.1, 1),
+    'g': (.9, 1),
+    'v': (1, 1.1),
+    'b': (1, .9)
 }
 
 
@@ -59,12 +135,17 @@ class TeleopNode(Node):
     def __init__(self):
         super().__init__("teleop_ctrl_kyboard")
         self.pub_ = self.create_publisher(Request, "/api/sport/request", 10)
+        # 以参数的方式设置线速度、角速度初始值(假设x和y方向线速度相同)
+        self.declare_parameter("speed", 0.2)
+        self.declare_parameter("angular", 0.5)
+        self.speed = self.get_parameter("speed").value
+        self.angular = self.get_parameter("angular").value
 
     def publish(self, api_id: int, x: float = 0.0, y: float = 0.0, z: float = 0.0) -> None:
         req = Request()
         req.header.identity.api_id = api_id
         js = {"x": x, "y": y, "z": z}
-        req.parameter = json.dump(js)
+        req.parameter = json.dumps(js)
         self.pub_.publish(req)
 
 
@@ -80,6 +161,9 @@ def getKey(settings: List) -> AnyStr:
 
 
 def main():
+    # 打印使用文档
+    print(msg)
+
     # 读取键盘录入实现
     # 1. 获取标准输入流终端属性并返回
     settings = termios.tcgetattr(sys.stdin)  # 将原终端设置保存到settings
@@ -92,24 +176,41 @@ def main():
     spinner.start()
 
     # 3. 循环读取按键，并映射到api_id
-    # 异常处理，利用finally保证资源释放
-    try:
+    try:  # 异常处理，利用finally保证资源释放
         while True:
             key = getKey(settings)
-            # if key == 'h':
-            #     teleCtrlNode.publish(1016)  # 打招呼
             # 1. 结束终端判断(Ctrl+C)，退出循环并切换站立平衡状态
-            if key == '\x03':
-                teleCtrlNode.publish(ROBOT_SPORT_API_IDS["BALANCESTAND"])
+            if key == '\x03':  # Ctrl+C的ASCII码
+                break
             # 2. 运动模式切换(设置api_id)
-
-            # 3. 运动控制(设置api_id及速度消息)
-
+            elif key in sportMode.keys():
+                teleCtrlNode.publish(sportMode[key])
+            # 3. 运动控制(设置api_id及速度消息)(x方向线速度，y方向线速度，z方向角速度)
+            elif key in moveBindings.keys():
+                if key == "S":
+                    teleCtrlNode.publish(ROBOT_SPORT_API_IDS["BALANCESTAND"])
+                    continue
+                x_bind = moveBindings[key][0]  # x方向线速度
+                y_bind = moveBindings[key][1]  # y方向线速度
+                yaw_bind = moveBindings[key][3]  # 角速度
+                teleCtrlNode.publish(
+                    ROBOT_SPORT_API_IDS["MOVE"],
+                    x=x_bind * teleCtrlNode.speed,
+                    y=y_bind * teleCtrlNode.speed,
+                    z=yaw_bind * teleCtrlNode.angular
+                )
             # 4. 速度调整(设置api_id和速度消息)
-    finally:
-        rclpy.shutdown()
+            elif key in speedBindings.keys():
+                teleCtrlNode.speed *= speedBindings[key][0]
+                teleCtrlNode.angular *= speedBindings[key][1]
+                print("current speed: %.5f, current angular: %.5f" % (teleCtrlNode.speed, teleCtrlNode.angular))
+            else:
+                continue
+    finally:  # break或异常都会执行
         # Go2进入站立平衡状态
         teleCtrlNode.publish(ROBOT_SPORT_API_IDS["BALANCESTAND"])
+        time.sleep(0.1)
+        rclpy.shutdown()
 
 
 if __name__ == '__main__':
