@@ -984,7 +984,7 @@ Unitree Go2的低层基于DDS实现，天然支持ROS2，可以很方便地在RO
 
 通过手柄可以控制Go2运动，但是在开发调试时，键盘操作更为方便。因此，编写一个键盘控制节点来控制Go2运动。键盘控制比手柄更精细灵活，同时还能降低硬件依赖并提升开发效率。
 
-#### 5.1.1 功能简介以及实现分析
+#### 5.1.1 功能简介及实现分析
 
 需求：编写ROS2节点，该节点可以通过键盘按键控制Go2运动。比如通过不同的按键控制机器人实现前进、左转、后退、右转、左移、右移、加速、减速等。
 
@@ -1281,7 +1281,7 @@ rviz2
    <img src="readme_image/07.png" alt="添加机器人模型" style="width: 50%">
 </p>
 
-在`Robot Model`选项卡中，将`Description Topic`设置为机器人描述文件话题`robot_description`，即可看到机器人模型：
+在`Robot Model`选项卡中，将`Description Topic`设置为机器人描述文件话题`/robot_description`，即可看到机器人模型：
 
 <p align="center">
    <img src="readme_image/08.png" alt="设置机器人描述话题" style="width: 80%">
@@ -1300,3 +1300,10 @@ rviz2
 <p align="center">
    <img src="readme_image/10.png" alt="机器人模型和激光雷达点云显示" style="width: 80%">
 </p>
+
+### 5.4 ROS2驱动包
+
+<u><strong>驱动包</strong></u>是机器人软件系统中的核心组件，负责与机器人的硬件(如传感器、执行器、控制器等)
+进行交互。其充当了硬件与上层软件(如控制算法、导航系统(`Nav2`)等)之间的桥梁，确保机器人能够正确执行指令并反馈状态信息。
+
+#### 5.4.1 功能简介及实现分析
