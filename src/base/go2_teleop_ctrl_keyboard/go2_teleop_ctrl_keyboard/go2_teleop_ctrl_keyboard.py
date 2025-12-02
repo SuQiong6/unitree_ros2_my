@@ -168,7 +168,7 @@ def main():
     # 1. 获取标准输入流终端属性并返回
     settings = termios.tcgetattr(sys.stdin)  # 将原终端设置保存到settings
 
-    # 2. ROS2节点实现，由于读取键盘读取是阻塞的，因此需要开辟一个线程来读取按键
+    # 2. ROS2节点实现，由于键盘读取是阻塞的，因此需要开辟一个线程来发布消息
     rclpy.init()
     # 子线程执行节点
     teleCtrlNode = TeleopNode()

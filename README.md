@@ -270,7 +270,9 @@ cd unitree_go2_ws # 进入工作空间
 ros2 topic list
 ```
 
-可以看到Go2发布了很多话题，其中发布的`api/sport/request`话题，就是Go2订阅速度控制指令的话题。
+Go2发布的话题列表见[go2_topic_list.md](./tables/go2_topic_list.md)
+
+其中发布的`api/sport/request`话题，就是Go2订阅速度控制指令的话题。
 
 <p align="center">
    <img src="readme_image/04.png" alt="Go2发布ROS2话题" style="width: 80%">
@@ -356,16 +358,28 @@ add_executable(hello src/hello.cpp)
 其中，关键函数如下：
 
 ```cpp
-rclcpp::Node::create_publisher<消息模板>("话题名称", qos);
+rclcpp::Publisher<消息类型>::SharedPtr 发布者;
 ```
 
-用于创建发布者，`消息模板`替换为实际的消息类型，`话题名称`替换为实际的话题名称，`qos`为QoS配置。
+用于创建发布者对象，`消息类型`替换为实际的消息类型。ROS2 C++中对象都是通过智能指针(`SharedPtr`)来管理的。
 
 ```cpp
-rclcpp::Node::create_wall_timer(std::chrono::milliseconds(周期时间),std::bind(回调函数, this));
+发布者 = rclcpp::Node::create_publisher<消息类型>("话题名称", qos);
 ```
 
-用于创建定时器，`周期时间`替换为实际的周期时间，`回调函数`替换为实际的回调函数名称。
+用于配置发布者，`消息类型`替换为实际的消息类型，`话题名称`替换为实际的话题名称，`qos`为QoS配置。
+
+```cpp
+rclcpp::TimerBase::SharedPtr 定时器;
+```
+
+用于创建定时器对象，也是通过智能指针(`SharedPtr`)来管理的。
+
+```cpp
+定时器 = rclcpp::Node::create_wall_timer(std::chrono::milliseconds(周期时间),std::bind(回调函数, this));
+```
+
+用于配置定时器，`周期时间`替换为实际的周期时间，`回调函数`替换为实际的回调函数名称。
 
 ```cpp
 unitree_api::msg::Request request;
@@ -507,16 +521,17 @@ ros2 pkg create helloworld_py --build-type ament_python --dependencies rclpy uni
 
 见[hello.py](./src/helloworld/helloworld_py/helloworld_py/hello.py)
 
-与C++实现类似，关键函数如下：
+与C++实现类似，但是相比于C++，Python实现更加简洁明了，不需要先声明发布者、订阅者等的智能指针对象类型，直接调用
+`create_publisher`及`create_subscription`等即可创建。其中关键函数如下：
 
 ```python
-Node.create_publisher(消息模板, "话题名称", qos)
+发布者 = Node.create_publisher(消息类型, "话题名称", qos)
 ```
 
 用于创建发布者，`消息模板`替换为实际的消息类型，`话题名称`替换为实际的话题名称，`qos`为QoS配置。
 
 ```python
-Node.create_timer(周期时间, self.回调函数)
+定时器 = Node.create_timer(周期时间, self.回调函数)
 ```
 
 用于创建定时器，`周期时间`替换为实际的周期时间，`回调函数`替换为实际的回调函数名称。
@@ -637,35 +652,35 @@ float32[12] foot_speed_body // 足端相对于机体的速度(四个足端的Vx,
 
 <a id="mode_table"></a>
 
-| 代码 |        运动模式         |   含义    |
-|:--:|:-------------------:|:-------:|
-| 0  | idle, default stand | 空闲，默认站立 |
-| 1  |    balanceStand     |  平衡站立   |
-| 2  |        pose         |  姿态调整   |
-| 3  |     locomotion      |  运动行走   |
-| 4  |       reserve       |   预留    |
-| 5  |       lieDown       |   趴下    |
-| 6  |      jointLock      |  关节锁定   |
-| 7  |       damping       |  阻尼模式   |
-| 8  |    recoveryStand    |  恢复站立   |
-| 9  |       reserve       |   预留    |
-| 10 |         sit         |   坐下    |
-| 11 |      frontFlip      |   前空翻   |
-| 12 |      frontJump      |   前跳    |
-| 13 |     frontPounc      |   前扑    |
+|  代码  |        运动模式         |   含义    |
+|:----:|:-------------------:|:-------:|
+| `0`  | idle, default stand | 空闲，默认站立 |
+| `1`  |    balanceStand     |  平衡站立   |
+| `2`  |        pose         |  姿态调整   |
+| `3`  |     locomotion      |  运动行走   |
+| `4`  |       reserve       |   预留    |
+| `5`  |       lieDown       |   趴下    |
+| `6`  |      jointLock      |  关节锁定   |
+| `7`  |       damping       |  阻尼模式   |
+| `8`  |    recoveryStand    |  恢复站立   |
+| `9`  |       reserve       |   预留    |
+| `10` |         sit         |   坐下    |
+| `11` |      frontFlip      |   前空翻   |
+| `12` |      frontJump      |   前跳    |
+| `13` |     frontPounc      |   前扑    |
 
 `gait_type`字段表示当前步态类型，其取值范围如下所示：
 
 <a id="gait_type_table"></a>
 
-| 代码 |       步态类型       |   含义    |
-|:--:|:----------------:|:-------:|
-| 0  |       idle       |   空闲    |
-| 1  |       trot       |   小跑    |
-| 2  |       run        |   奔跑    |
-| 3  |   climb stair    |   爬楼梯   |
-| 4  | forwardDownStair | 下楼梯(前向) |
-| 5  |      adjust      |   调整    |
+| 代码  |       步态类型       |   含义    |
+|:---:|:----------------:|:-------:|
+| `0` |       idle       |   空闲    |
+| `1` |       trot       |   小跑    |
+| `2` |       run        |   奔跑    |
+| `3` |   climb stair    |   爬楼梯   |
+| `4` | forwardDownStair | 下楼梯(前向) |
+| `5` |      adjust      |   调整    |
 
 `progress`表示当前动作的执行状态，如果正在执行动作则为`1`，否则为`0`。
 
@@ -814,24 +829,24 @@ uint16 keys // 控制器按键值
 
 <a id="keys_table"></a>
 
-|   按键   |   值   |
-|:------:|:-----:|
-|   L1   |   2   |
-|   L2   |  32   |
-|   R1   |   1   |
-|   R2   |  16   |
-|   Up   | 4096  |
-|  Down  | 16384 |
-|  Left  | 32768 |
-| Right  | 8192  |
-|   X    | 1042  |
-|   Y    | 2048  |
-|   A    |  256  |
-|   B    |  512  |
-| Select |   8   |
-|   F1   |  64   |
-|   F3   |  128  |
-| Start  |   4   |
+|    按键    |    值    |
+|:--------:|:-------:|
+|   `L1`   |   `2`   |
+|   `L2`   |  `32`   |
+|   `R1`   |   `1`   |
+|   `R2`   |  `16`   |
+|   `Up`   | `4096`  |
+|  `Down`  | `16384` |
+|  `Left`  | `32768` |
+| `Right`  | `8192`  |
+|   `X`    | `1042`  |
+|   `Y`    | `2048`  |
+|   `A`    |  `256`  |
+|   `B`    |  `512`  |
+| `SELECT` |   `8`   |
+|   `F1`   |  `64`   |
+|   `F3`   |  `128`  |
+| `START`  |   `4`   |
 
 读取控制器状态的完整例程位于`~/unitree_ros2/example/src/read_wireless_controller.cpp`。
 
@@ -1075,7 +1090,43 @@ ros2 pkg create go2_twist_bridge_py --build-type ament_python --dependencies rcl
 
 编辑`src`目录下的功能包源文件，见[go2_twist_bridge.cpp](./src/base/go2_twist_bridge/src/go2_twist_bridge.cpp)。
 
+其中使用了订阅者订阅话题，定义如下：
+
+```cpp
+rclcpp::Subscription<geometry_msgs::msg::Twist>::SharedPtr twist_sub_;
+...
+twist_sub_ = this->create_subscription<geometry_msgs::msg::Twist>(
+    "cmd_vel", 10,
+    std::bind(&TwistBridge::twist_cb, this, _1));
+```
+
+其中，`TwistBridge::twist_cb`为回调函数，定义如下：
+
+```cpp
+void twist_cb(const geometry_msgs::msg::Twist::SharedPtr twist) {
+    ...
+}
+```
+
+可以看到，回调函数`twist_cb`需要一个形参`twist`，但是在`create_subscriptions`
+中并没有传入该参数。这是因为ROS2在接收到话题消息时会自动调用回调函数，并将该消息作为参数传递给回调函数(也就是作为`twist`
+形参)，因此不需要手动传入`twist`参数。
+
+而`create_subscription`中的占位符`_1`就是获取的实参，并作为`twist`传递给回调函数。`_1`代表订阅的话题消息中的第一个参数。如果有多个参数，可以使用
+`_2`、`_3`等依次表示。
+
+编译完成后，执行该功能包节点，同时在另一个终端中启动键盘控制并发布`geometry_msgs/msg/Twist`消息的节点：
+
+```bash
+ros2 run teleop_twist_keyboard teleop_twist_keyboard
+```
+
+由此便可读取键盘输入，发布`geometry_msgs/msg/Twist`类型消息，并由`twist2request_node`节点将其转换为
+`unitree_api/msg/Request`类型消息以控制Go2运动。
+
 #### 5.2.3 Python桥接功能实现
 
 在功能包`go2_twist_bridge_py`的`go2_twist_bridge_py`目录下，新建`sport_model.py`
 。该文件定义了一些机器人运动所需的协议码，见[sport_model.py](./src/base/go2_twist_bridge_py/go2_twist_bridge_py/sport_model.py)。
+
+功能实现和使用方法与C++实现类似。
