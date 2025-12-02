@@ -249,6 +249,13 @@ mkdir -p unitree_go2_ws/src # 创建工作空间以及子级目录src，工作�
 cd unitree_go2_ws # 进入工作空间
 ```
 
+<u><strong>注意：在第一次`colon`编译完成后会生成`./install/setup.bash`文件，最好直接将该文件的执行写到`~/.bashrc`
+中，从而方便执行功能包，否则每次开启新的终端都需要执行该命令</strong></u>。在`~/.bashrc`中加入如下内容：
+
+```bash
+source ~/Code/unitree_go2_ws/install/setup.bash
+```
+
 为了方便项目管理，可以在`src`目录下，新建不同的目录，存储不同类型的功能包，比如可以为第一个C++功能包和第一个Python功能包创建一个名为
 `helloworld`的目录；为基础功能包创建一个名为`base`的目录；为例程相关功能包创建一个名为`tutorial`的目录。
 
@@ -1129,4 +1136,167 @@ ros2 run teleop_twist_keyboard teleop_twist_keyboard
 在功能包`go2_twist_bridge_py`的`go2_twist_bridge_py`目录下，新建`sport_model.py`
 。该文件定义了一些机器人运动所需的协议码，见[sport_model.py](./src/base/go2_twist_bridge_py/go2_twist_bridge_py/sport_model.py)。
 
-功能实现和使用方法与C++实现类似。
+Python功能实现和使用方法与C++实现类似，见[go2_twist_bridge_py.py](./src/base/go2_twist_bridge_py/go2_twist_bridge_py/go2_twist_bridge_py.py)
+
+### 5.3 机器人模型可视化
+
+机器人模型可视化在机器人开发和应用中具有重要意义：
+
+1. 能够直观地展示机器人的运动状态、姿态和轨迹，帮助开发者验证运动学、动力学和控制算法的正确性，便于调试和优化；
+2. 可视化工具可以提供实时反馈，辅助检测异常行为或潜在问题，提升系统的安全性和可靠性；
+3. 可视化还能增强人机交互体验，使非专业用户更容易理解机器人的行为和任务执行情况；
+4. 通过仿真环境中的可视化测试，可以减少对物理机器人的依赖，降低开发成本和风险，同时加快开发周期。
+
+#### 5.3.1 功能简介及实现分析
+
+需求：在rviz2中显示Go2机器人模型。
+
+该功能需求较为简单，只需获取机器人模型相关素材，编写launch文件并集成rviz2显示即可。
+
+主要步骤如下：
+
+1. 下载机器人模型相关素材；
+2. 编写launch文件；
+3. 编辑配置文件；
+4. 编译
+5. 执行。
+
+终端下进入工作空间的`src/base`目录，执行如下指令创建功能包：
+
+```bash
+ros2 pkg create go2_description
+```
+
+#### 5.3.2 可视化功能实现
+
+访问[宇树科技 文档中心](https://support.unitree.com/home/zh/developer/Obtain%20SDK)，下载Go2的urdf描述文件。
+
+解压缩后将该文件夹下的`dae`、`meshes`及`urdf`文件夹复制到当前功能包目录下。其中`dae`中存放皮肤文件，`meshes`中存放各个零件的3D模型文件，
+`urdf`中存放描述文件。
+
+由于`go2_description.urdf`文件中没有`utlidar_lidar`的坐标系(`/utlidar/cloud`话题使用该坐标系)，而是使用的`radar`坐标系，因此可以将
+`urdf`文件中的`radar`改为`utlidar_lidar`。也可以在运行该功能包后，运行下述节点实现坐标系映射(
+由于两坐标系重叠，因此不指定坐标系变换参数)：
+
+```bash
+ros2 run tf2_ros static_transform_publisher --frame-id radar --child-frame-id utlidar_lidar
+````
+
+构建`launch`功能包：在功能包目录下新建`launch`目录，并新建`display.launch.py`
+文件，见[display.launch.py](./src/base/go2_description/launch/display.launch.py)。
+
+编辑`package.xml`配置文件，添加如下依赖(`exec_depend`标签表示运行时依赖)：
+
+```xml
+
+<exec_depend>rviz2</exec_depend>
+<exec_depend>ros2launch</exec_depend>
+<exec_depend>xacro</exec_depend>
+<exec_depend>robot_state_publisher</exec_depend>
+<exec_depend>joint_state_publisher</exec_depend>
+<exec_depend>rclpy</exec_depend>
+<exec_depend>sensor_msgs</exec_depend>
+<exec_depend>unitree_go</exec_depend>
+```
+
+在`CMakeLists.txt`文件中，添加如下依赖：
+
+```cmake
+install(DIRECTORY launch dae urdf meshes DESTINATION share/${PROJECT_NAME})
+```
+
+在[display.launch.py](./src/base/go2_description/launch/display.launch.py)中：
+
+```python
+go2_description_pkg = get_package_share_directory("go2_description")
+```
+
+表示获取`go2_description`功能包的路径，这个路径并不是`src`源文件中的路径，而是`colcon`编译后的包安装路径，一般在
+`工作空间/install/包名/share/包名`目录下，比如这个功能包的路径为
+`${COLCON_CURRENT_PREFIX}/go2_description/share/go2_description`，其中`${COLCON_CURRENT_PREFIX}`代表`install`安装路径
+`~/Code/unitree_go2_ws/install`。
+
+```python
+robot_desc = ParameterValue(Command(["xacro ", LaunchConfiguration("urdf_path")]))
+```
+
+其中`Command`为执行命令行函数，拼接后的命令行为：
+
+```bash
+xacro ${COLCON_CURRENT_PREFIX}/go2_description/share/go2_description/urdf/go2_description.urdf
+```
+
+在终端中单独执行上述命令行，将输出机器人的urdf描述文件文本。而`ParameterValue`的作用则是将该文本传递给`robot_desc`。
+
+对于`launch`文件，其本身目的是构造一个`LaunchDescription`(启动描述对象)，里面列出需要启动的所有节点、参数、动作、事件等。而ROS2的
+`launch`系统在调用`launch`功能包时，实际上是在执行类似的如下语句：
+
+```python
+import display.launch.py
+
+launch = generate_launch_description()
+run_all_entities_in_launch_pkg(launch)
+```
+
+因此，编写的`generate_launch_description`功能包函数必须要返回一个`launch.LaunchDescription`对象，里面包含了所有需要启动的节点、参数等，如下所示：
+
+```python
+def generate_launch_description():
+    ...
+    return LaunchDescription([
+        model,
+        use_joint_state_publisher,
+        robot_state_publisher,
+        joint_state_publisher
+    ])
+```
+
+编译功能包：
+
+```bash
+colcon build --packages-select go2_description
+```
+
+执行功能包：
+
+```bash
+ros2 launch go2_description display.launch.py use_joint_state_publisher:=true
+```
+
+在另一个终端中，启动`rviz2`：
+
+```bash
+rviz2
+```
+
+`Global Options`中，将`Fixed Frame`设置为`base`：
+
+<p align="center">
+   <img src="readme_image/06.png" alt="切换base坐标系" style="width: 80%">
+</p>
+
+点击左下角`Add`，选择`Robot Model`添加机器人模型：
+
+<p align="center">
+   <img src="readme_image/07.png" alt="添加机器人模型" style="width: 40%">
+</p>
+
+在`Robot Model`选项卡中，将`Description Topic`设置为机器人描述文件话题`robot_description`，即可看到机器人模型：
+
+<p align="center">
+   <img src="readme_image/08.png" alt="设置机器人描述话题" style="width: 80%">
+</p>
+
+由于此时还没有订阅真实Go2机器人的状态信息，因此机器人模型会处于默认姿态(所有关节角度为0)。
+
+在`Add`中，选择`PointCloud2`添加激光雷达点云：
+
+<p align="center">
+   <img src="readme_image/09.png" alt="设置激光雷达话题" style="width: 40%">
+</p>
+
+在`Robot Model`选项卡中，将`Topic`设置为`/utliar/cloud`话题，从而显示激光雷达点云：
+
+<p align="center">
+   <img src="readme_image/10.png" alt="机器人模型和激光雷达点云显示" style="width: 80%">
+</p>
