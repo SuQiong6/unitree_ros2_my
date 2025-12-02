@@ -1,5 +1,6 @@
-#ifndef _SPORT_MODE_
-#define _SPORT_MODE_
+#ifndef _SPORT_MODEL_
+#define _SPORT_MODEL_
+
 #include <iostream>
 
 #pragma pack(1)

@@ -1069,8 +1069,8 @@ ros2 pkg create go2_twist_bridge_py --build-type ament_python --dependencies rcl
 
 复制`~/unitree_ros2/example/src/include`目录下的`nlohmann`目录，复制到当前功能包的`include`目录下。
 
-在`include`目录下，新建`sport_mode.hpp`
-文件。该文件定义了一些机器人运动所需的协议码，见[sport_mode.hpp](./src/base/go2_twist_bridge/include/sport_mode.hpp)。
+在`include`目录下，新建`sport_model.hpp`
+文件。该文件定义了一些机器人运动所需的协议码，见[sport_model.hpp](src/base/go2_twist_bridge/include/sport_model.hpp)。
 
 之后重新加载`CMakeLists.txt`文件。
 
