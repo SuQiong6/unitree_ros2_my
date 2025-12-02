@@ -1278,7 +1278,7 @@ rviz2
 点击左下角`Add`，选择`Robot Model`添加机器人模型：
 
 <p align="center">
-   <img src="readme_image/07.png" alt="添加机器人模型" style="width: 40%">
+   <img src="readme_image/07.png" alt="添加机器人模型" style="width: 50%">
 </p>
 
 在`Robot Model`选项卡中，将`Description Topic`设置为机器人描述文件话题`robot_description`，即可看到机器人模型：
@@ -1292,7 +1292,7 @@ rviz2
 在`Add`中，选择`PointCloud2`添加激光雷达点云：
 
 <p align="center">
-   <img src="readme_image/09.png" alt="设置激光雷达话题" style="width: 40%">
+   <img src="readme_image/09.png" alt="设置激光雷达话题" style="width: 50%">
 </p>
 
 在`Robot Model`选项卡中，将`Topic`设置为`/utliar/cloud`话题，从而显示激光雷达点云：
