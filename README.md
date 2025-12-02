@@ -393,7 +393,7 @@ string parameter
 uint8[] binary
 ```
 
-其中，`/api/sport/request`(高层控制)官方指令代码如下所示：
+其中，`/api/sport/request`(高层控制)官方指令`api_id`如下所示：
 
 <a id="api_id_table"></a>
 
@@ -599,7 +599,6 @@ ros2 topic type /lf/sportmodestate
 ```
 
 其数据类型为均为`unitree_go/msg/SportModeState`。
-a=asp()
 
 通过如下指令，可以获取高层状态消息接口的数据结构：
 
@@ -1075,3 +1074,8 @@ ros2 pkg create go2_twist_bridge_py --build-type ament_python --dependencies rcl
 之后重新加载`CMakeLists.txt`文件。
 
 编辑`src`目录下的功能包源文件，见[go2_twist_bridge.cpp](./src/base/go2_twist_bridge/src/go2_twist_bridge.cpp)。
+
+#### 5.2.3 Python桥接功能实现
+
+在功能包`go2_twist_bridge_py`的`go2_twist_bridge_py`目录下，新建`sport_model.py`
+。该文件定义了一些机器人运动所需的协议码，见[sport_model.py](./src/base/go2_twist_bridge_py/go2_twist_bridge_py/sport_model.py)。
