@@ -24,14 +24,14 @@ def generate_launch_description():
     )
     # 使用xacro读取urdf文件中的机器人描述文本，并赋值给robot_desc
     robot_desc = ParameterValue(Command(["xacro ", LaunchConfiguration("urdf_path")]))
-    # 定义发布机器人urdf文件节点，调用ROS2包'robot_state_publisher'发布
+    # 1. 定义发布机器人urdf文件节点，调用ROS2包'robot_state_publisher'发布
     robot_state_publisher = Node(
         package="robot_state_publisher",
         executable="robot_state_publisher",
         parameters=[{"robot_description": robot_desc}]
     )
 
-    # 定义发布关节状态节点，调用ROS2包'joint_state_publisher'发布，use_joint_state_publisher为true时启动，false时不启动
+    # 2. 定义发布关节状态节点，调用ROS2包'joint_state_publisher'发布，use_joint_state_publisher为true时启动，false时不启动
     joint_state_publisher = Node(
         package="joint_state_publisher",
         executable="joint_state_publisher",

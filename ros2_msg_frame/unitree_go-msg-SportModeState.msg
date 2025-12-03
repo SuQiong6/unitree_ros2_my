@@ -1,0 +1,22 @@
+TimeSpec stamp # 时间戳
+	int32 sec # 秒
+	uint32 nanosec # 纳秒
+uint32 error_code # 错误代码
+IMUState imu_state # IMU状态
+	float32[4] quaternion # 四元数(w,x,y,z)
+	float32[3] gyroscope # 角速度(rad/s)
+	float32[3] accelerometer # 加速度(m/s^2)
+	float32[3] rpy # 欧拉角
+	int8 temperature # IMU温度(℃)
+uint8 mode # 运动模式
+float32 progress # 是否动作执行状态: 0. false; 1. true
+uint8 gait_type # 步态类型
+float32 foot_raise_height # 抬腿高度(默认0.09m)
+float32[3] position # 当前位置(x,y,z)(m)
+float32 body_height # 机体高度(m)
+float32[3] velocity # 线速度(m/s)
+float32 yaw_speed # 角速度(rad/s)
+float32[4] range_obstacle # 障碍物范围(前、后、左、右)(m)
+int16[4] foot_force # 足端力数值(F_front_L,F_front_R,F_rear_L,F_rear_R)(N)
+float32[12] foot_position_body # 足端相对于机体的位置(四个足端的x,y,z)
+float32[12] foot_speed_body # 足端相对于机体的速度(四个足端的Vx,Vy,Vz)

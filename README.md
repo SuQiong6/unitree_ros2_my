@@ -1,6 +1,3 @@
-from launch.launch_description_sources import PythonLaunchDescriptionSourcefrom launch.actions import
-IncludeLaunchDescription
-
 # Go2 Pro开发学习记录
 
 ## 第一章 Go2 Pro破解开启权限
@@ -302,27 +299,27 @@ Publisher count: 9
 Subscription count: 1
 ```
 
-其接收的数据类型为`unitree_api/msg/Request`，由此可见，<u><strong>功能包需要添加对`unitree_api`的依赖</strong></u>
-。执行如下执行指令查看数据格式：
+其接收的数据类型为[unitree_api/msg/Request](ros2_msg_frame/unitree_api-msg-Request.msg)，由此可见，<u><strong>功能包需要添加对
+`unitree_api`的依赖</strong></u>。执行如下执行指令查看数据格式：
 
 ```bash
 ros2 interface show unitree_api/msg/Request
 ```
 
-数据格式如下所示：
+[unitree_api/msg/Request](ros2_msg_frame/unitree_api-msg-Request.msg)数据格式如下所示：
 
 ```text
-RequestHeader header
-	RequestIdentity identity
-		int64  id
-		int64 api_id
-	RequestLease lease
-		int64 id
-	RequestPolicy policy
-		int32 priority
-		bool noreply
-string parameter
-uint8[] binary
+RequestHeader header # 请求头
+	RequestIdentity identity # 请求身份表示，用于唯一标识请求的来源和类型
+		int64  id # 请求的唯一标识符(ID)，一般用当前时间戳表示
+		int64 api_id # 运动模式的标识符，每种运动模式都有其唯一标识符
+	RequestLease lease # 租约(Lease)是一种用于管理资源访问权限的机制
+		int64 id # 表示租约ID，一般默认0即可
+	RequestPolicy policy # 请求的策略配置，用于定义请求的优先级和处理方式
+		int32 priority # 请求的优先级，1表示高优先级会优先处理，0表示先入先出顺序处理
+		bool noreply # 是否不需要回复。true表示服务器在处理完请求后不会发送响应
+string parameter # 请求的参数，一个字符串，用于传递具体的控制指令
+uint8[] binary # 请求参数的二进制形式
 ```
 
 ### 3.3 C++高层运动控制实现
@@ -401,23 +398,10 @@ unitree_api::msg::Request request;
 request.header.identity.api_id = 1016;
 ```
 
-配置发布对象字段，根据如下`unitree_api/msg/Request`数据类型定义配置字段：
+配置发布对象字段，根据如下[unitree_api/msg/Request](ros2_msg_frame/unitree_api-msg-Request.msg)数据类型定义配置字段：
 
-```text
-RequestHeader header
-	RequestIdentity identity
-		int64  id
-		int64 api_id
-	RequestLease lease
-		int64 id
-	RequestPolicy policy
-		int32 priority
-		bool noreply
-string parameter
-uint8[] binary
-```
-
-其中，`/api/sport/request`(高层控制)官方指令`api_id`如下所示：
+其中，`/api/sport/request`高层控制话题接收的[unitree_api/msg/Request](ros2_msg_frame/unitree_api-msg-Request.msg)
+数据类型中，官方指令`api_id`如下所示：
 
 <a id="api_id_table"></a>
 
@@ -627,7 +611,7 @@ ros2 topic type /sportmodestate
 ros2 topic type /lf/sportmodestate
 ```
 
-其数据类型为均为`unitree_go/msg/SportModeState`。
+其数据类型为均为[unitree_go/msg/SportModeState](ros2_msg_frame/unitree_go-msg-SportModeState.msg)。
 
 ##### 4.1.1.2 查看高层状态消息数据结构
 
@@ -637,31 +621,31 @@ ros2 topic type /lf/sportmodestate
 ros2 interface show unitree_go/msg/SportModeState
 ```
 
-数据结构如下所示：
+[unitree_go/msg/SportModeState](ros2_msg_frame/unitree_go-msg-SportModeState.msg)数据结构如下所示：
 
 ```text
-TimeSpec stamp // 时间戳
-	int32 sec // 秒
-	uint32 nanosec // 纳秒
-uint32 error_code // 错误代码
-IMUState imu_state // IMU状态
-	float32[4] quaternion // 四元数
-	float32[3] gyroscope // 角速度(rad/s)
-	float32[3] accelerometer // 加速度(m/s^2)
-	float32[3] rpy // 欧拉角
-	int8 temperature // IMU温度(℃)
-uint8 mode // 运动模式(见下表)
-float32 progress // 是否动作执行状态: 0. false; 1. true
-uint8 gait_type // 步态类型(见下表)
-float32 foot_raise_height // 抬腿高度(默认0.09m)
-float32[3] position // 当前位置(x,y,z)(m)
-float32 body_height // 机体高度(m)
-float32[3] velocity // 线速度(m/s)
-float32 yaw_speed // 角速度(rad/s)
-float32[4] range_obstacle // 障碍物范围(前、后、左、右)(m)
-int16[4] foot_force // 足端力数值(F_front_L,F_front_R,F_rear_L,F_rear_R)(N)
-float32[12] foot_position_body // 足端相对于机体的位置(四个足端的x,y,z)
-float32[12] foot_speed_body // 足端相对于机体的速度(四个足端的Vx,Vy,Vz)
+TimeSpec stamp # 时间戳
+	int32 sec # 秒
+	uint32 nanosec # 纳秒
+uint32 error_code # 错误代码
+IMUState imu_state # IMU状态
+	float32[4] quaternion # 四元数
+	float32[3] gyroscope # 角速度(rad/s)
+	float32[3] accelerometer # 加速度(m/s^2)
+	float32[3] rpy # 欧拉角
+	int8 temperature # IMU温度(℃)
+uint8 mode # 运动模式
+float32 progress # 是否动作执行状态: 0. false; 1. true
+uint8 gait_type # 步态类型
+float32 foot_raise_height # 抬腿高度(默认0.09m)
+float32[3] position # 当前位置(x,y,z)(m)
+float32 body_height # 机体高度(m)
+float32[3] velocity # 线速度(m/s)
+float32 yaw_speed # 角速度(rad/s)
+float32[4] range_obstacle # 障碍物范围(前、后、左、右)(m)
+int16[4] foot_force # 足端力数值(F_front_L,F_front_R,F_rear_L,F_rear_R)(N)
+float32[12] foot_position_body # 足端相对于机体的位置(四个足端的x,y,z)
+float32[12] foot_speed_body # 足端相对于机体的速度(四个足端的Vx,Vy,Vz)
 ```
 
 其中，`mode`字段表示当前运动模式，其取值范围如下所示：
@@ -731,7 +715,7 @@ ros2 topic type /lowstate
 ros2 topic type /lf/lowstate
 ```
 
-其数据类型均为`unitree_go/msg/LowState`。
+其数据类型均为[unitree_gp/msg/LowState](ros2_msg_frame/unitree_go-msg-LowState.msg)。
 
 ##### 4.1.2.2 查看低层状态消息数据结构
 
@@ -741,31 +725,31 @@ ros2 topic type /lf/lowstate
 ros2 interface show unitree_go/msg/LowState
 ```
 
-数据结构如下所示：
+[unitree_gp/msg/LowState](ros2_msg_frame/unitree_go-msg-LowState.msg)数据结构如下所示：
 
 ```text
-uint8[2] head // 请求头
+uint8[2] head # 请求头
 uint8 level_flag
 uint8 frame_reserve
 uint32[2] sn
 uint32[2] version
 uint16 bandwidth
-IMUState imu_state // IMU状态
-	float32[4] quaternion // 四元数
-	float32[3] gyroscope // 角速度(rad/s)
-	float32[3] accelerometer // 加速度(m/s^s)
-	float32[3] rpy // 欧拉角
+IMUState imu_state # IMU状态
+	float32[4] quaternion # 四元数
+	float32[3] gyroscope # 角速度(rad/s)
+	float32[3] accelerometer # 加速度(m/s^s)
+	float32[3] rpy # 欧拉角
 	int8 temperature
-MotorState[20] motor_state // 电机状态
-	uint8 mode // 运动模式
-	float32 q // 当前角度(rad)
-	float32 dq // 当前角速度(rad/s)
-	float32 ddq // 当前角加速度(rad/s^2)
-	float32 tau_est // 估计的外力(N)
-	float32 q_raw // 当前角度原始数值
-	float32 dq_raw // 当前角速度原始数值
-	float32 ddq_raw // 当前角加速度原始数值
-	int8 temperature // 温度
+MotorState[20] motor_state # 电机状态
+	uint8 mode # 运动模式
+	float32 q # 当前角度(rad)
+	float32 dq # 当前角速度(rad/s)
+	float32 ddq # 当前角加速度(rad/s^2)
+	float32 tau_est # 估计的外力(N)
+	float32 q_raw # 当前角度原始数值
+	float32 dq_raw # 当前角速度原始数值
+	float32 ddq_raw # 当前角加速度原始数值
+	int8 temperature # 温度
 	uint32 lost
 	uint32[2] reserve
 BmsState bms_state
@@ -833,7 +817,7 @@ uint32 crc
 ros2 topic type /wirelesscontroller
 ```
 
-其输出结果为`unitree_go/msg/WirelessController`。
+其输出结果为[unitree_go/msg/WirelessController](ros2_msg_frame/unitree_go-msg-WireLessController.msg)。
 
 ##### 4.1.3.2 查看遥控器状态消息数据结构
 
@@ -843,14 +827,14 @@ ros2 topic type /wirelesscontroller
 ros2 interface show unitree_go/msg/WireLessController
 ```
 
-数据结构如下所示：
+[unitree_go/msg/WirelessController](ros2_msg_frame/unitree_go-msg-WireLessController.msg)数据结构如下所示：
 
 ```text
-float32 lx // 左摇杆x方向(右方向为正，范围(-1, +1))
-float32 ly // 左摇杆y方向(上方向为正，范围(-1, +1))
-float32 rx // 右摇杆x方向(右方向为正，范围(-1, +1))
-float32 ry // 右摇杆y方向(上方向为正，范围(-1, +1))
-uint16 keys // 控制器按键值
+float32 lx # 左摇杆x方向(右方向为正，范围(-1, +1))
+float32 ly # 左摇杆y方向(上方向为正，范围(-1, +1))
+float32 rx # 右摇杆x方向(右方向为正，范围(-1, +1))
+float32 ry # 右摇杆y方向(上方向为正，范围(-1, +1))
+uint16 keys # 控制器按键值
 ```
 
 `keys`字段表示遥控器按键值，其取值范围如下所示：
@@ -892,8 +876,8 @@ uint16 keys // 控制器按键值
 
 #### 4.2.1 高层运动控制
 
-Go2机器人的高层运动指令是通过请求响应的方式实现的，通过订阅`/api/sport/request`话题，并发送`unitree_api/msg/Request`
-消息可以实现高层的运动控制。
+Go2机器人的高层运动指令是通过请求响应的方式实现的，通过订阅`/api/sport/request`
+话题，并发送[unitree_api/msg/Request](ros2_msg_frame/unitree_api-msg-Request.msg)消息可以实现高层的运动控制。
 
 ##### 4.2.1.1 查看高层运动控制话题消息数据类型
 
@@ -903,7 +887,7 @@ Go2机器人的高层运动指令是通过请求响应的方式实现的，通�
 ros2 topic type /api/sport/request
 ```
 
-其数据类型为`unitree_api/msg/Request`。
+其数据类型为[unitree_api/msg/Request](ros2_msg_frame/unitree_api-msg-Request.msg)。
 
 ##### 4.2.1.2 查看高层运动控制消息数据结构
 
@@ -913,21 +897,7 @@ ros2 topic type /api/sport/request
 ros2 interface show unitree_api/msg/Request
 ```
 
-数据结构如下所示：
-
-```text
-RequestHeader header // 请求头
-	RequestIdentity identity // 请求身份表示，用于唯一标识请求的来源和类型
-		int64  id // 请求的唯一标识符(ID)，一般用当前时间戳表示
-		int64 api_id // 运动模式的标识符，每种运动模式都有其唯一标识符
-	RequestLease lease // 租约(Lease)是一种用于管理资源访问权限的机制
-		int64 id // 表示租约ID，一般默认0即可
-	RequestPolicy policy // 请求的策略配置，用于定义请求的优先级和处理方式
-		int32 priority // 请求的优先级，1表示高优先级会优先处理，0表示先入先出顺序处理
-		bool noreply // 是否不需要回复。true表示服务器在处理完请求后不会发送响应
-string parameter // 请求的参数，一个字符串，用于传递具体的控制指令
-uint8[] binary // 请求参数的二进制形式
-```
+数据结构见[unitree_api/msg/Request](ros2_msg_frame/unitree_api-msg-Request.msg)
 
 其中`api_id`表示运动模式，见[api_id表](#api_id_table)
 
@@ -946,13 +916,13 @@ uint8[] binary // 请求参数的二进制形式
 中的例程，见[hello.cpp](./src/helloworld/helloworld/src/hello.cpp)
 及[hello.py](./src/helloworld/helloworld_py/helloworld_py/hello.py)。
 
-#### 4.2.2 低层电机控制
+#### 4.2.2 低层运动控制
 
 <u><strong>注意：低层电机控制会和Go2运动控制服务`mcf`冲突(低版本固件为`sport_mode`)
 ，因此在App中先关闭该服务后，方可运行低层电机控制</strong></u>。
 
-通过订阅`/lowcmd`话题，并发送`unitree_go/msg/LowCmd`可以实现对电机的力矩、位置和速度控制等<u><strong>
-低层运动控制</strong></u>。
+通过订阅`/lowcmd`话题，并发送[unitree_go/msg/LowCmd](ros2_msg_frame/unitree_go-msg-LowCmd.msg)
+类型消息可以实现对电机的力矩、位置和速度控制等<u><strong>低层运动控制</strong></u>。
 
 ##### 4.2.2.1 查看低层运动控制话题消息数据类型
 
@@ -962,7 +932,7 @@ uint8[] binary // 请求参数的二进制形式
 ros2 topic type /lowcmd
 ```
 
-其数据类型为`unitree_go/msg/LowCmd`。
+其数据类型为[unitree_go/msg/LowCmd](ros2_msg_frame/unitree_go-msg-LowCmd.msg)。
 
 ##### 4.2.2.2 查看低层运动控制消息数据结构
 
@@ -972,7 +942,7 @@ ros2 topic type /lowcmd
 ros2 interface show unitree_go/msg/LowCmd
 ```
 
-其数据结构如下所示：
+[unitree_go/msg/LowCmd](ros2_msg_frame/unitree_go-msg-LowCmd.msg)数据结构如下所示：
 
 ```text
 uint8[2] head
@@ -981,14 +951,14 @@ uint8 frame_reserve
 uint32[2] sn
 uint32[2] version
 uint16 bandwidth
-MotorCmd[20] motor_cmd // 电机控制指令
-	uint8 mode // 电机控制模式(FOC模式(工作模式): 0x01，stop模式(待机模式): 0x00)
-	float32 q // 关节目标位置(rad)
-	float32 dq // 关节目标速度(rad/s)
-	float32 tau // 关节目标力矩(N)
-	float32 kp // 关节刚度系数
-	float32 kd // 关节阻尼系数
-	uint32[3] reserve // 保留位
+MotorCmd[20] motor_cmd # 电机控制指令
+	uint8 mode # 电机控制模式(FOC模式(工作模式): 0x01，stop模式(待机模式): 0x00)
+	float32 q # 关节目标位置(rad)
+	float32 dq # 关节目标速度(rad/s)
+	float32 tau # 关节目标力矩(N)
+	float32 kp # 关节刚度系数
+	float32 kd # 关节阻尼系数
+	uint32[3] reserve # 保留位
 BmsCmd bms_cmd
 	uint8 off
 	uint8[3] reserve
@@ -1098,25 +1068,39 @@ ros2 pkg create go2_teleop_ctrl_keyboard --build-type ament_python --dependencie
 
 ### 5.2 ROS2 Twist消息桥接
 
-在ROS2中，运动控制通常使用`geometry_msgs/msg/Twist`消息，而Unitree Go2机器人使用`unitree_api/msg/Request`
-消息。为了将ROS2生态的功能模块(如导航、键盘控制等)移植到Go2，本节将编写一个桥接功能包，用于将`Twist`消息转换为`Request`
-消息。通过这种方式，`Twist`消息可以间接控制Go2的运动。
+在ROS2中，运动控制通常使用[geometry_msgs/msg/Twist](ros2_msg_frame/geometry_msgs-msg-Twist.msg)消息，而Unitree
+Go2机器人使用[unitree_api/msg/Request](ros2_msg_frame/unitree_api-msg-Request.msg)消息。为了将ROS2生态的功能模块(
+如导航、键盘控制等)移植到Go2，本节将编写一个桥接功能包，用于将`Twist`消息转换为`Request`消息。通过这种方式，`Twist`
+消息可以间接控制Go2的运动。[geometry_msgs/msg/Twist](ros2_msg_frame/geometry_msgs-msg-Twist.msg)数据结构如下所示：
+
+```text
+Vector3  linear # 线速度
+	float64 x
+	float64 y
+	float64 z
+Vector3  angular # 角速度
+	float64 x
+	float64 y
+	float64 z
+```
 
 #### 5.2.1 功能简介以及实现分析
 
 ##### 5.2.1.1 需求分析
 
-编写ROS2节点，该节点可以将`geometry_msgs/msg/Twist`消息转换成`unitree_api/msg/Request`消息以控制Go2运动。
+编写ROS2节点，该节点可以将[geometry_msgs/msg/Twist](ros2_msg_frame/geometry_msgs-msg-Twist.msg)
+消息转换成[unitree_api/msg/Request](ros2_msg_frame/unitree_api-msg-Request.msg)消息以控制Go2运动。
 
 ##### 5.2.1.2 实现策略分析
 
 该功能的实现核心是数据的传递，主要关注以下几点：
 
-- 订阅对象：订阅`geometry_msgs/msg/Twist`消息，该消息通常由导航或键盘控制等功能包发布；
-- 消息转换：解析`geometry_msgs/msg/Twist`消息，并生成`unitree_api/msg/Request`消息；
-- 发布对象：发布`unitree_api/msg/Request`消息。
+- 订阅对象：订阅[geometry_msgs/msg/Twist](ros2_msg_frame/geometry_msgs-msg-Twist.msg)消息，该消息通常由导航或键盘控制等功能包发布；
+- 消息转换：解析[geometry_msgs/msg/Twist](ros2_msg_frame/geometry_msgs-msg-Twist.msg)
+  消息，并生成[unitree_api/msg/Request](ros2_msg_frame/unitree_api-msg-Request.msg)消息；
+- 发布对象：发布[unitree_api/msg/Request](ros2_msg_frame/unitree_api-msg-Request.msg)消息。
 
-由于`geometry_msgs/msg/Twist`消息包含的内容有限，因此仅实现一般速度指令的转换，例如线速度和角速度。
+由于[geometry_msgs/msg/Twist](ros2_msg_frame/geometry_msgs-msg-Twist.msg)消息包含的内容有限，因此仅实现一般速度指令的转换，例如线速度和角速度。
 
 ##### 5.2.1.3 实现步骤分析
 
@@ -1178,14 +1162,15 @@ void twist_cb(const geometry_msgs::msg::Twist::SharedPtr twist) {
 
 ##### 5.2.2.3 编译及执行功能包
 
-编译完成后，执行该功能包节点，同时在另一个终端中启动键盘控制并发布`geometry_msgs/msg/Twist`消息的节点：
+编译完成后，执行该功能包节点，同时在另一个终端中启动键盘控制并发布[geometry_msgs/msg/Twist](ros2_msg_frame/geometry_msgs-msg-Twist.msg)
+消息的节点：
 
 ```bash
 ros2 run teleop_twist_keyboard teleop_twist_keyboard
 ```
 
-由此便可读取键盘输入，发布`geometry_msgs/msg/Twist`类型消息，并由`twist2request_node`节点将其转换为
-`unitree_api/msg/Request`类型消息以控制Go2运动。
+由此便可读取键盘输入，发布[geometry_msgs/msg/Twist](ros2_msg_frame/geometry_msgs-msg-Twist.msg)类型消息，并由
+`twist2request_node`节点将其转换为[unitree_api/msg/Request](ros2_msg_frame/unitree_api-msg-Request.msg)类型消息以控制Go2运动。
 
 #### 5.2.3 Python桥接功能实现
 
@@ -1385,11 +1370,14 @@ rviz2
 Unitree Go2驱动包相关功能点实现策略如下：
 
 1. 机器人模型集成：加载并显示Unitree Go2的`urdf`模型，支持`rviz2`中可视化。因此需要包含上述的`go2_description`机器人模型可视化功能包；
-2. 里程计消息发布：订阅机器人状态，获取位姿信息，生成并发布`nav_msgs/Odometry`消息；
+2. 里程计消息发布：订阅机器人状态，获取位姿信息，生成并发布[nav_msgs/Odometry](ros2_msg_frame/nav_msgs-msg-Odometry.msg)
+   消息；
 3. 坐标变化发布：发布`tf`坐标变换，包括程计坐标系`odom`到机器人基坐标系`base`的变换；
-4. 关节状态发布：发布四足机器人关节状态`sensor_msgs/JointState`，包括关节角度、速度等信息。
-5. 速度指令订阅：订阅`geometry_msgs/Twist`消息，将速度指令转换为低层控制信号，驱动机器人运动。该功能已在`go2_twist_bridge`及
-   `go2_twist_bridge_py`功能包中分别实现，驱动包的`launch`文件中直接包含相关节点即可。
+4. 关节状态发布：发布四足机器人关节状态[sensor_msgs/msg/JointState](ros2_msg_frame/sensor_msgs-msg-JointState.msg)
+   ，包括关节角度、速度等信息。
+5. 速度指令订阅：订阅[geometry_msgs/msg/Twist](ros2_msg_frame/geometry_msgs-msg-Twist.msg)
+   消息，将速度指令转换为低层控制信号，驱动机器人运动。该功能已在`go2_twist_bridge`及`go2_twist_bridge_py`功能包中分别实现，驱动包的
+   `launch`文件中直接包含相关节点即可。
 
 ##### 5.4.1.3 实现步骤分析
 
@@ -1412,10 +1400,80 @@ ros2 pkg create go2_driver_py --build-type ament_python --dependencies rclpy uni
 
 #### 5.4.2 C++驱动功能实现
 
-##### 5.4.2.1 节点实现
+##### 5.4.2.1 driver节点实现
 
 节点实现：在功能包`go2_driver`的`src`目录下，编辑`driver.cpp`
 文件，用于实现里程计消息发布、广播里程计坐标变换以及发布关节状态信息。见[driver.cpp](./src/base/go2_driver/src/driver.cpp)。
+
+里程计话题为`odom`，其消息数据类型为[nav_msgs/msg/Odometry](./ros2_msg_frame/nav_msgs-msg-Odometry.msg)，其数据结构如下所示：
+
+```text
+std_msgs/Header header # 消息头
+	builtin_interfaces/Time stamp # 时间戳
+		int32 sec # 秒
+		uint32 nanosec # 纳秒
+	string frame_id # 对应参考坐标系(一般设置为odom坐标系，对应机器人的初始原点)
+
+string child_frame_id # 对应机器人基坐标系(base)
+
+geometry_msgs/PoseWithCovariance pose
+	Pose pose
+		Point position # 位置
+			float64 x
+			float64 y
+			float64 z
+		Quaternion orientation # 姿态(四元数)
+			float64 x 0
+			float64 y 0
+			float64 z 0
+			float64 w 1
+	float64[36] covariance # 协方差矩阵
+
+geometry_msgs/TwistWithCovariance twist # twist速度消息
+	Twist twist
+		Vector3  linear # 线速度
+			float64 x
+			float64 y
+			float64 z
+		Vector3  angular # 角速度
+			float64 x
+			float64 y
+			float64 z
+	float64[36] covariance # 协方差矩阵
+```
+
+其中：
+
+- `covariance`表示<u><strong>协方差矩阵</strong></u>，用于描述系统对位置、姿态及速度估计的“不确定性”，一般为6自由度(`6DoF`)
+  ，因此为 $6\times6$ 矩阵，共36个元素。若不需要设置协方差矩阵，可以将其全部设置为0；
+- [nav_msgs/msg/Odometry](./ros2_msg_frame/nav_msgs-msg-Odometry.msg)
+  使用的四元数与[unitree_go/msg/SportModeState](./ros2_msg_frame/unitree_go-msg-SportModeState.msg)中的四元数略有不同，
+  `SportModeState`中的`imu_state/quaternion`字段其实代表(w,x,y,z)顺序的四元数。
+
+发布坐标系变换中，使用`tf2_ros::TransformBroadcaster`
+广播坐标系变换数据[geometry_msgs/msg/TransformStamped](./ros2_msg_frame/geometry_msgs-msg-TransformStamped.msg)
+，其数据结构如下所示：
+
+```text
+std_msgs/Header header
+	builtin_interfaces/Time stamp
+		int32 sec
+		uint32 nanosec
+	string frame_id
+
+string child_frame_id
+
+Transform transform
+	Vector3 translation
+		float64 x
+		float64 y
+		float64 z
+	Quaternion rotation
+		float64 x 0
+		float64 y 0
+		float64 z 0
+		float64 w 1
+```
 
 ##### 5.4.2.2 rviz配置文件
 
@@ -1424,13 +1482,13 @@ ros2 pkg create go2_driver_py --build-type ament_python --dependencies rclpy uni
 
 ##### 5.4.2.3 配置依赖文件
 
-在功能包`go2_driver`目录下，编辑`CMakeLists.txt`文件，添加如下内容：
+在功能包`go2_driver`目录下，编辑[CMakeLists.txt](./src/base/go2_driver/CMakeLists.txt)文件，添加如下内容：
 
 ```cmake
 install(DIRECTORY launch params rviz DESTINATION share/${PROJECT_NAME}/)
 ```
 
-在功能包`go2_driver`目录下，编辑`package.xml`文件，添加如下依赖：
+在功能包`go2_driver`目录下，编辑[package.xml](./src/base/go2_driver/package.xml)文件，添加如下依赖：
 
 ```xml
 
@@ -1439,8 +1497,8 @@ install(DIRECTORY launch params rviz DESTINATION share/${PROJECT_NAME}/)
 
 ##### 5.4.2.4 构建launch文件
 
-`launch`文件实现：在功能包目录下新建`launch`目录，并新建`go2_driver_launch.launch.py`
-文件，见[go2_driver_launch.launch.py](./src/base/go2_driver/launch/driver.launch.py)。
+`launch`文件实现：在功能包目录下新建`launch`
+目录，并新建[go2_driver_launch.launch.py](./src/base/go2_driver/launch/driver.launch.py)文件。
 
 其中，由于需要包含[5.3.2 可视化功能实现](#532-可视化功能实现)实现的`go2_description`功能包，因此需要在返回值中包含该
 `launch`文件，如下所示：
@@ -1463,7 +1521,7 @@ def generate_launch_description():
 其中，`get_package_share_directory("go2_description")`将返回`go2_description`功能包的`share`安装路径(
 `~/Code/unitree_go2_ws/install/go2_description/share/go2_description`)。
 
-在`display.launch.py`中，启动`rviz2`节点，并配置`rviz`配置文件路径：
+启动`rviz2`节点，并配置`rviz`配置文件路径：
 
 ```python
 def generate_launch_description():
@@ -1483,8 +1541,9 @@ def generate_launch_description():
 其中，`get_package_share_directory("go2_driver")`将返回`go2_driver`功能包的`share`安装路径(
 `~/Code/unitree_go2_ws/install/go2_driver/share/go2_driver`)。
 
-假设在前面的`go2_description`功能包中，没有对`urdf`文件中的激光雷达坐标系进行修改，那么可以在`launch`
-文件中添加[5.3.2.2 配置激光雷达坐标系](#5322-配置激光雷达坐标系)所述的坐标系变换节点，从而实现激光雷达的坐标系映射节点：
+假设在前面的`go2_description`功能包中，没有对[go2_description.urdf](./src/base/go2_description/urdf/go2_description.urdf)
+文件中的激光雷达坐标系进行修改，那么可以在`launch`文件中添加[5.3.2.2 配置激光雷达坐标系](#5322-配置激光雷达坐标系)
+所述的坐标系变换节点，从而实现激光雷达的坐标系映射节点：
 
 ```python
 def generate_launch_description():

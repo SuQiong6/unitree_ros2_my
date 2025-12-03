@@ -33,7 +33,10 @@ def generate_launch_description():
         IncludeLaunchDescription(
             launch_description_source=PythonLaunchDescriptionSource(
                 launch_file_path=os.path.join(go2_description_pkg, "launch", "display.launch.py")
-            )
+            ),
+            launch_arguments={
+                "use_joint_state_publisher": "false",
+            }.items(),
         ),
         # 2. rviz2节点，并指定rviz配置文件
         Node(
@@ -57,5 +60,9 @@ def generate_launch_description():
         Node(
             package="go2_driver",
             executable="driver"
+        ),
+        Node(
+            package="go2_description",
+            executable="go2_joint_state_from_lowstate.py"
         )
     ])

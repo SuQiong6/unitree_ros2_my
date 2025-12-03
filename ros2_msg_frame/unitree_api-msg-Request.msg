@@ -1,0 +1,11 @@
+RequestHeader header # 请求头
+	RequestIdentity identity # 请求身份表示，用于唯一标识请求的来源和类型
+		int64  id # 请求的唯一标识符(ID)，一般用当前时间戳表示
+		int64 api_id # 运动模式的标识符，每种运动模式都有其唯一标识符
+	RequestLease lease # 租约(Lease)是一种用于管理资源访问权限的机制
+		int64 id # 表示租约ID，一般默认0即可
+	RequestPolicy policy # 请求的策略配置，用于定义请求的优先级和处理方式
+		int32 priority # 请求的优先级，1表示高优先级会优先处理，0表示先入先出顺序处理
+		bool noreply # 是否不需要回复。true表示服务器在处理完请求后不会发送响应
+string parameter # 请求的参数，一个字符串，用于传递具体的控制指令
+uint8[] binary # 请求参数的二进制形式
