@@ -1,3 +1,6 @@
+from launch.launch_description_sources import PythonLaunchDescriptionSourcefrom launch.actions import
+IncludeLaunchDescription
+
 # Go2 Pro开发学习记录
 
 ## 第一章 Go2 Pro破解开启权限
@@ -610,6 +613,10 @@ ros2 run helloworld_py hello
 `/mf/sportmodestate`或`/sportmodestate`
 话题实现，其中`lf`表示低频率(20hz)，`mf`表示中频率(200Hz)，无前缀表示高频率(500Hz)。
 
+##### 4.1.1.1 查看高层状态话题消息数据类型
+
+通过调用如下指令可以获取高层状态对应的消息接口类型：
+
 ```bash
 ros2 topic type /sportmodestate
 ```
@@ -621,6 +628,8 @@ ros2 topic type /lf/sportmodestate
 ```
 
 其数据类型为均为`unitree_go/msg/SportModeState`。
+
+##### 4.1.1.2 查看高层状态消息数据结构
 
 通过如下指令，可以获取高层状态消息接口的数据结构：
 
@@ -694,6 +703,8 @@ float32[12] foot_speed_body // 足端相对于机体的速度(四个足端的Vx,
 `range_obstacle`表示设定的障碍物范围，分别对应前、后、左、右四个方向，单位为米(m)。当Go2检测到障碍物进入该范围时(默认2m)
 ，会自动停止运动以避免碰撞。
 
+##### 4.1.1.3 高层状态获取例程
+
 读取高层状态的完整例程位于`~/unitree_ros2/wxample/src/readd_motion_state.cpp`。编译完历程后，在终端中进入
 `unitree_ros2/example`目录并运行如下指令：
 
@@ -705,6 +716,8 @@ float32[12] foot_speed_body // 足端相对于机体的速度(四个足端的Vx,
 
 低层状态为机器人的关节电机、电源信息等低层状态。通过订阅`/lf/lowstate`或`lowstate`话题，可以实现低层状态的获取。其中`lf`
 表示低频率(20Hz)，无前缀表示高频率(500Hz)。
+
+##### 4.1.2.1 查看低层状态话题消息数据类型
 
 通过调用如下指令可以获取低层状态对应的消息接口类型：
 
@@ -719,6 +732,8 @@ ros2 topic type /lf/lowstate
 ```
 
 其数据类型均为`unitree_go/msg/LowState`。
+
+##### 4.1.2.2 查看低层状态消息数据结构
 
 通过如下指令，可以获取低层状态消息接口的数据结构：
 
@@ -780,6 +795,8 @@ uint32 crc
 
 接口定义的源文件为`~/unitree_ros2/cyclonedds_ws/src/unitree/unitree_go/msg/LowState.msg`。
 
+##### 4.1.2.3 低层状态获取例程
+
 读取高低层状态的完整例程位于`~/unitree_ros2/example/src/read_low_state.cpp`。
 
 编译完例程后，在终端中进入`unitree_ros2/example`目录并运行如下指令(这个包可以真正读到低层电机和力矩数据，`/sportmodestate`
@@ -808,6 +825,8 @@ uint32 crc
 
 通过订阅`/wirelesscontroller`话题可获取遥控器的摇杆数值和按键数值。
 
+##### 4.1.3.1 查看遥控器状态话题消息数据类型
+
 通过调用如下指令可以获取遥控器状态对应的消息接口类型：
 
 ```bash
@@ -815,6 +834,8 @@ ros2 topic type /wirelesscontroller
 ```
 
 其输出结果为`unitree_go/msg/WirelessController`。
+
+##### 4.1.3.2 查看遥控器状态消息数据结构
 
 通过如下指令，可以获取遥控器状态消息接口的数据结构：
 
@@ -855,6 +876,8 @@ uint16 keys // 控制器按键值
 |   `F3`   |  `128`  |
 | `START`  |   `4`   |
 
+##### 4.1.3.3 遥控器状态获取例程
+
 读取控制器状态的完整例程位于`~/unitree_ros2/example/src/read_wireless_controller.cpp`。
 
 编译完历程后，在终端中进入`unitree_ros2/example`目录并运行如下指令：
@@ -872,6 +895,8 @@ uint16 keys // 控制器按键值
 Go2机器人的高层运动指令是通过请求响应的方式实现的，通过订阅`/api/sport/request`话题，并发送`unitree_api/msg/Request`
 消息可以实现高层的运动控制。
 
+##### 4.2.1.1 查看高层运动控制话题消息数据类型
+
 通过调用如下指令可以获取运动控制对应的消息接口类型：
 
 ```bash
@@ -879,6 +904,8 @@ ros2 topic type /api/sport/request
 ```
 
 其数据类型为`unitree_api/msg/Request`。
+
+##### 4.2.1.2 查看高层运动控制消息数据结构
 
 通过如下指令，可以获取运动控制消息接口的数据结构：
 
@@ -912,15 +939,20 @@ uint8[] binary // 请求参数的二进制形式
 
 接口定义的源文件为`~/unitree_ros2/cyclonedds_ws/src/unitree/unitree_api/msg/Request.msg`。
 
+##### 4.2.1.3 高层运动控制例程
+
 高层运动控制可参考先前的C++和Python实现中的例程，见[hello.cpp](./src/helloworld/helloworld/src/hello.cpp)
 及[hello.py](./src/helloworld/helloworld_py/helloworld_py/hello.py)。
 
-### 4.2.2 低层电机控制
+#### 4.2.2 低层电机控制
 
 <u><strong>注意：低层电机控制会和Go2运动控制服务`mcf`冲突(低版本固件为`sport_mode`)
 ，因此在App中先关闭该服务后，方可运行低层电机控制</strong></u>。
 
-通过订阅`/lowcmd`话题，并发送`unitree_go/msg/LowCmd`可以实现对电机的例句、位置和速度控制。
+通过订阅`/lowcmd`话题，并发送`unitree_go/msg/LowCmd`可以实现对电机的力矩、位置和速度控制等<u><strong>
+低层运动控制</strong></u>。
+
+##### 4.2.2.1 查看低层运动控制话题消息数据类型
 
 通过调用如下指令可以获取电机控制对应的消息接口的数据类型：
 
@@ -929,6 +961,8 @@ ros2 topic type /lowcmd
 ```
 
 其数据类型为`unitree_go/msg/LowCmd`。
+
+##### 4.2.2.2 查看低层运动控制消息数据结构
 
 通过执行如下指令，可以获取电机控制消息接口的数据结构：
 
@@ -966,6 +1000,8 @@ uint32 crc
 
 接口定义的源文件为`~/unitree_ros2/cyclonedds_ws/src/unitree/unitree_go/msg/LowCmd.msg`。
 
+##### 4.2.2.3 低层运动控制例程
+
 低层运动控制的完整例程位于`~/unitree_ros2/example/src/go2_stand_example.cpp`。
 
 编译完例程后，在终端中进入`unitree_ros2/example`目录并运行如下指令(需要先关闭`mcf`运控服务)：
@@ -986,7 +1022,11 @@ Unitree Go2的低层基于DDS实现，天然支持ROS2，可以很方便地在RO
 
 #### 5.1.1 功能简介及实现分析
 
-需求：编写ROS2节点，该节点可以通过键盘按键控制Go2运动。比如通过不同的按键控制机器人实现前进、左转、后退、右转、左移、右移、加速、减速等。
+##### 5.1.1.1 需求分析
+
+编写ROS2节点，该节点可以通过键盘按键控制Go2运动。比如通过不同的按键控制机器人实现前进、左转、后退、右转、左移、右移、加速、减速等。
+
+##### 5.1.1.2 实现策略分析
 
 该功能主要关注以下几点：
 
@@ -1033,14 +1073,14 @@ Unitree Go2的低层基于DDS实现，天然支持ROS2，可以很方便地在RO
 另外，鉴于键盘控制节点算法复杂度不高，且Python在性能方面足以满足需求，同时Python语言更为简洁，开发效率也更高，因此采用`rclpy`
 实现该功能。
 
-主要步骤如下：
+##### 5.1.1.3 实现步骤分析
 
 1. 编写节点实现；
 2. 编辑配置文件；
 3. 编译；
 4. 执行。
 
-#### 5.1.2 键盘控制实现
+##### 5.1.1.4 准备工作
 
 终端中进入工作空间下的`src/base`目录，调用如下指令创建Python功能包：
 
@@ -1049,6 +1089,8 @@ ros2 pkg create go2_teleop_ctrl_keyboard --build-type ament_python --dependencie
 ```
 
 执行上述指令后，将自动生成配置文件`package.xml`和`setup.py`，以及功能包源文件。
+
+#### 5.1.2 键盘控制实现
 
 功能包源文件见[go2_teleop_ctrl_keyboard.py](./src/base/go2_teleop_ctrl_keyboard/go2_teleop_ctrl_keyboard/go2_teleop_ctrl_keyboard.py)
 
@@ -1060,7 +1102,11 @@ ros2 pkg create go2_teleop_ctrl_keyboard --build-type ament_python --dependencie
 
 #### 5.2.1 功能简介以及实现分析
 
-需求：编写ROS2节点，该节点可以将`geometry_msgs/msg/Twist`消息转换成`unitree_api/msg/Request`消息以控制Go2运动。
+##### 5.2.1.1 需求分析
+
+编写ROS2节点，该节点可以将`geometry_msgs/msg/Twist`消息转换成`unitree_api/msg/Request`消息以控制Go2运动。
+
+##### 5.2.1.2 实现策略分析
 
 该功能的实现核心是数据的传递，主要关注以下几点：
 
@@ -1070,7 +1116,7 @@ ros2 pkg create go2_teleop_ctrl_keyboard --build-type ament_python --dependencie
 
 由于`geometry_msgs/msg/Twist`消息包含的内容有限，因此仅实现一般速度指令的转换，例如线速度和角速度。
 
-主要步骤如下：
+##### 5.2.1.3 实现步骤分析
 
 1. 编写节点实现；
 2. 编辑配置文件；
@@ -1078,6 +1124,8 @@ ros2 pkg create go2_teleop_ctrl_keyboard --build-type ament_python --dependencie
 4. 执行。
 
 该功能采用C++和Python分别实现，二者都遵循上述实现流程。
+
+##### 5.2.1.4 准备工作
 
 终端下进入工作空间的`src/base`目录，调用如下指令分别创建C++功能包和Python功能包：
 
@@ -1088,12 +1136,16 @@ ros2 pkg create go2_twist_bridge_py --build-type ament_python --dependencies rcl
 
 #### 5.2.2 C++桥接功能实现
 
+##### 5.2.2.1 配置josn库及include文件
+
 复制`~/unitree_ros2/example/src/include`目录下的`nlohmann`目录，复制到当前功能包的`include`目录下。
 
 在`include`目录下，新建`sport_model.hpp`
 文件。该文件定义了一些机器人运动所需的协议码，见[sport_model.hpp](src/base/go2_twist_bridge/include/sport_model.hpp)。
 
 之后重新加载`CMakeLists.txt`文件。
+
+##### 5.2.2.2 功能实现
 
 编辑`src`目录下的功能包源文件，见[go2_twist_bridge.cpp](./src/base/go2_twist_bridge/src/go2_twist_bridge.cpp)。
 
@@ -1122,6 +1174,8 @@ void twist_cb(const geometry_msgs::msg::Twist::SharedPtr twist) {
 而`create_subscription`中的占位符`_1`就是获取的实参，并作为`twist`传递给回调函数。`_1`代表订阅的话题消息中的第一个参数。如果有多个参数，可以使用
 `_2`、`_3`等依次表示。
 
+##### 5.2.2.3 编译及执行功能包
+
 编译完成后，执行该功能包节点，同时在另一个终端中启动键盘控制并发布`geometry_msgs/msg/Twist`消息的节点：
 
 ```bash
@@ -1149,17 +1203,19 @@ Python功能实现和使用方法与C++实现类似，见[go2_twist_bridge_py.py
 
 #### 5.3.1 功能简介及实现分析
 
-需求：在rviz2中显示Go2机器人模型。
+##### 5.3.1.1 需求分析
 
-该功能需求较为简单，只需获取机器人模型相关素材，编写launch文件并集成rviz2显示即可。
+在rviz2中显示Go2机器人模型。该功能需求较为简单，只需获取机器人模型相关素材，编写launch文件并集成rviz2显示即可。
 
-主要步骤如下：
+##### 5.3.1.2 实现步骤分析
 
 1. 下载机器人模型相关素材；
 2. 编写launch文件；
 3. 编辑配置文件；
 4. 编译
 5. 执行。
+
+##### 5.3.1.3 准备工作
 
 终端下进入工作空间的`src/base`目录，执行如下指令创建功能包：
 
@@ -1169,10 +1225,14 @@ ros2 pkg create go2_description
 
 #### 5.3.2 可视化功能实现
 
+##### 5.3.2.1 下载urdf机器人描述文件
+
 访问[宇树科技 文档中心](https://support.unitree.com/home/zh/developer/Obtain%20SDK)，下载Go2的urdf描述文件。
 
 解压缩后将该文件夹下的`dae`、`meshes`及`urdf`文件夹复制到当前功能包目录下。其中`dae`中存放皮肤文件，`meshes`中存放各个零件的3D模型文件，
 `urdf`中存放描述文件。
+
+##### 5.3.2.2 配置激光雷达坐标系
 
 由于`go2_description.urdf`文件中没有`utlidar_lidar`的坐标系(`/utlidar/cloud`话题使用该坐标系)，而是使用的`radar`坐标系，因此可以将
 `urdf`文件中的`radar`改为`utlidar_lidar`。也可以在运行该功能包后，运行下述节点实现坐标系映射(
@@ -1182,8 +1242,7 @@ ros2 pkg create go2_description
 ros2 run tf2_ros static_transform_publisher --frame-id radar --child-frame-id utlidar_lidar
 ````
 
-构建`launch`功能包：在功能包目录下新建`launch`目录，并新建`display.launch.py`
-文件，见[display.launch.py](./src/base/go2_description/launch/display.launch.py)。
+##### 5.3.2.3 配置依赖
 
 编辑`package.xml`配置文件，添加如下依赖(`exec_depend`标签表示运行时依赖)：
 
@@ -1204,6 +1263,11 @@ ros2 run tf2_ros static_transform_publisher --frame-id radar --child-frame-id ut
 ```cmake
 install(DIRECTORY launch dae urdf meshes DESTINATION share/${PROJECT_NAME})
 ```
+
+##### 5.3.2.4 构建launch文件
+
+构建`launch`功能包：在功能包目录下新建`launch`目录，并新建`display.launch.py`
+文件，见[display.launch.py](./src/base/go2_description/launch/display.launch.py)。
 
 在[display.launch.py](./src/base/go2_description/launch/display.launch.py)中：
 
@@ -1238,7 +1302,7 @@ launch = generate_launch_description()
 run_all_entities_in_launch_pkg(launch)
 ```
 
-因此，编写的`generate_launch_description`功能包函数必须要返回一个`launch.LaunchDescription`对象，里面包含了所有需要启动的节点、参数等，如下所示：
+因此，`generate_launch_description`函数必须要返回一个`launch.LaunchDescription`对象，里面包含了所有需要启动的节点、参数等，如下所示：
 
 ```python
 def generate_launch_description():
@@ -1250,6 +1314,8 @@ def generate_launch_description():
         joint_state_publisher
     ])
 ```
+
+##### 5.3.2.5 编译并执行功能包
 
 编译功能包：
 
@@ -1287,7 +1353,7 @@ rviz2
    <img src="readme_image/08.png" alt="设置机器人描述话题" style="width: 80%">
 </p>
 
-由于此时还没有订阅真实Go2机器人的状态信息，因此机器人模型会处于默认姿态(所有关节角度为0)。
+由于此时还没有订阅真实Go2机器人的关节状态信息，因此机器人模型会处于默认姿态(所有关节角度为0)。
 
 在`Add`中，选择`PointCloud2`添加激光雷达点云：
 
@@ -1307,3 +1373,73 @@ rviz2
 进行交互。其充当了硬件与上层软件(如控制算法、导航系统(`Nav2`)等)之间的桥梁，确保机器人能够正确执行指令并反馈状态信息。
 
 #### 5.4.1 功能简介及实现分析
+
+##### 5.4.1.1 需求分析
+
+需求：编写Unitree Go2驱动包，通过该功能包，可以集成机器人模型，发布里程计消息、里程计坐标变化以及四足机器人关节状态，并订阅速度指令以控制机器人运动。
+
+##### 5.4.1.2 实现策略分析
+
+Unitree Go2驱动包相关功能点实现策略如下：
+
+1. 机器人模型集成：加载并显示Unitree Go2的`urdf`模型，支持`rviz2`中可视化。因此需要包含上述的`go2_description`机器人模型可视化功能包；
+2. 里程计消息发布：订阅机器人状态，获取位姿信息，生成并发布`nav_msgs/Odometry`消息；
+3. 坐标变化发布：发布`tf`坐标变换，包括程计坐标系`odom`到机器人基坐标系`base`的变换；
+4. 关节状态发布：发布四足机器人关节状态`sensor_msgs/JointState`，包括关节角度、速度等信息。
+5. 速度指令订阅：订阅`geometry_msgs/Twist`消息，将速度指令转换为低层控制信号，驱动机器人运动。该功能已在`go2_twist_bridge`及
+   `go2_twist_bridge_py`功能包中分别实现，驱动包的`launch`文件中直接包含相关节点即可。
+
+##### 5.4.1.3 实现步骤分析
+
+1. 编写节点实现；
+2. 编写`params`、`rviz`及`launch`文件；
+3. 编辑配置文件；
+4. 编译；
+5. 执行。
+
+该功能将采用C++与Python分别实现，二者都遵循上述实现流程。
+
+##### 5.4.1.4 准备工作
+
+在终端中进入工作空间的`src/base`目录，调用如下指令分别创建C++功能包和Python功能包：
+
+```bash
+ros2 pkg create go2_driver --build-type ament_cmake --dependencies rclcpp unitree_go sensor_msgs tf2 tf2_ros geometry_msgs nav_msgs --node-name driver
+ros2 pkg create go2_driver_py --build-type ament_python --dependencies rclpy unitree_go sensor_msgs tf2_ros geometry_msgs nav_msgs --node-name driver_py
+```
+
+#### 5.4.2 C++驱动功能实现
+
+##### 5.4.2.1 节点实现
+
+节点实现：在功能包`go2_driver`的`src`目录下，编辑`driver.cpp`文件，见[driver.cpp](./src/base/go2_driver/src/driver.cpp)。
+
+##### 5.4.2.2 rviz配置文件
+
+`rviz`配置文件实现：在功能包`go2_driver`目录下新建`rviz`目录。执行上述`go2_description`功能包，并在`rviz2`中配置完成后，点击保存配置至
+`rviz`目录下，见[go2_driver.rviz](./src/base/go2_driver/rviz/display.rviz)。
+
+##### 5.4.2.3 构建launch文件
+
+`launch`文件实现：在功能包目录下新建`launch`目录，并新建`go2_driver_launch.launch.py`
+文件，见[go2_driver_launch.launch.py](./src/base/go2_driver/launch/driver.launch.py)。
+
+其中，由于需要包含之前实现的`go2_description`功能包，因此需要在返回值中包含该`launch`文件，如下所示：
+
+```python
+def generate_launch_description():
+    ...
+    go2_desc_pkg = get_package_share_directory("go2_description")
+    ...
+    return ([
+        ...,
+        IncludeLaunchDescription(
+            launch_description_source=PythonLaunchDescriptionSource(
+                os.path.join(go2_desc_pkg, "launch", "display.launch.py")
+            )
+        )
+    ])
+```
+
+其中，`get_package_share_directory("go2_description")`将返回`go2_description`功能包的`share`安装路径(
+`~/Code/unitree_go2_ws/install/go2_description/share/go2_description`)。

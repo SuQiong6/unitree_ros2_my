@@ -8,8 +8,12 @@
 /src/helloworld/helloworld_py/resource/
 /src/helloworld/helloworld_py/test/
 /src/base/go2_description/urdf/.history/
+/src/base/go2_description/cmake-build-debug/
 /src/base/go2_teleop_ctrl_keyboard/resource/
 /src/base/go2_teleop_ctrl_keyboard/test/
 /src/base/go2_twist_bridge/cmake-build-debug/
 /src/base/go2_twist_bridge_py/resource/
 /src/base/go2_twist_bridge_py/test/
+/src/base/go2_driver/cmake-build-debug/
+/src/base/go2_driver_py/resource/
+/src/base/go2_driver_py/test/
