@@ -1181,7 +1181,7 @@
       xyz="0 0 0" />
   </joint>
   <link
-    name="utlidar_lidar">
+    name="radar">
     <inertial>
       <origin
         xyz="0 0 0"
@@ -1206,7 +1206,7 @@
     <parent
       link="base" />
     <child
-      link="utlidar_lidar" />
+      link="radar" />
     <axis
       xyz="0 0 0" />
   </joint>

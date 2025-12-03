@@ -201,7 +201,7 @@ source ~/unitree_ros2/setup.sh
 ## Init Go2 END ##
 ```
 
-## 第三章 Go2开发实例
+## 第三章 Go2开发实例(高层运动控制)
 
 通过C++及Python两种方式在ROS2环境下控制Go2机器人。
 
@@ -325,7 +325,7 @@ string parameter
 uint8[] binary
 ```
 
-### 3.3 C++实现
+### 3.3 C++高层运动控制实现
 
 #### 3.3.1 创建功能包
 
@@ -515,7 +515,7 @@ source ./install/setup.bash
 ros2 run helloworld hello
 ```
 
-### 3.4 Python实现
+### 3.4 Python高层运动控制实现
 
 #### 3.4.1 创建功能包
 
@@ -705,7 +705,7 @@ float32[12] foot_speed_body // 足端相对于机体的速度(四个足端的Vx,
 
 ##### 4.1.1.3 高层状态获取例程
 
-读取高层状态的完整例程位于`~/unitree_ros2/wxample/src/readd_motion_state.cpp`。编译完历程后，在终端中进入
+读取高层状态的完整例程位于`~/unitree_ros2/example/src/read_motion_state.cpp`。编译完例程后，在终端中进入
 `unitree_ros2/example`目录并运行如下指令：
 
 ```bash
@@ -941,7 +941,9 @@ uint8[] binary // 请求参数的二进制形式
 
 ##### 4.2.1.3 高层运动控制例程
 
-高层运动控制可参考先前的C++和Python实现中的例程，见[hello.cpp](./src/helloworld/helloworld/src/hello.cpp)
+高层运动控制可参考先前的[3.3 C++高层运动控制实现](#33-c高层运动控制实现)
+和[3.4 Python高层运动控制实现](#34-python高层运动控制实现)
+中的例程，见[hello.cpp](./src/helloworld/helloworld/src/hello.cpp)
 及[hello.py](./src/helloworld/helloworld_py/helloworld_py/hello.py)。
 
 #### 4.2.2 低层电机控制
@@ -1412,30 +1414,47 @@ ros2 pkg create go2_driver_py --build-type ament_python --dependencies rclpy uni
 
 ##### 5.4.2.1 节点实现
 
-节点实现：在功能包`go2_driver`的`src`目录下，编辑`driver.cpp`文件，见[driver.cpp](./src/base/go2_driver/src/driver.cpp)。
+节点实现：在功能包`go2_driver`的`src`目录下，编辑`driver.cpp`
+文件，用于实现里程计消息发布、广播里程计坐标变换以及发布关节状态信息。见[driver.cpp](./src/base/go2_driver/src/driver.cpp)。
 
 ##### 5.4.2.2 rviz配置文件
 
 `rviz`配置文件实现：在功能包`go2_driver`目录下新建`rviz`目录。执行上述`go2_description`功能包，并在`rviz2`中配置完成后，点击保存配置至
 `rviz`目录下，见[go2_driver.rviz](./src/base/go2_driver/rviz/display.rviz)。
 
-##### 5.4.2.3 构建launch文件
+##### 5.4.2.3 配置依赖文件
+
+在功能包`go2_driver`目录下，编辑`CMakeLists.txt`文件，添加如下内容：
+
+```cmake
+install(DIRECTORY launch params rviz DESTINATION share/${PROJECT_NAME}/)
+```
+
+在功能包`go2_driver`目录下，编辑`package.xml`文件，添加如下依赖：
+
+```xml
+
+<exec_depend>ros2launch</exec_depend>
+```
+
+##### 5.4.2.4 构建launch文件
 
 `launch`文件实现：在功能包目录下新建`launch`目录，并新建`go2_driver_launch.launch.py`
 文件，见[go2_driver_launch.launch.py](./src/base/go2_driver/launch/driver.launch.py)。
 
-其中，由于需要包含之前实现的`go2_description`功能包，因此需要在返回值中包含该`launch`文件，如下所示：
+其中，由于需要包含[5.3.2 可视化功能实现](#532-可视化功能实现)实现的`go2_description`功能包，因此需要在返回值中包含该
+`launch`文件，如下所示：
 
 ```python
 def generate_launch_description():
     ...
-    go2_desc_pkg = get_package_share_directory("go2_description")
+    go2_description_pkg = get_package_share_directory("go2_description")
     ...
     return ([
         ...,
         IncludeLaunchDescription(
             launch_description_source=PythonLaunchDescriptionSource(
-                os.path.join(go2_desc_pkg, "launch", "display.launch.py")
+                os.path.join(go2_description_pkg, "launch", "display.launch.py")
             )
         )
     ])
@@ -1443,3 +1462,70 @@ def generate_launch_description():
 
 其中，`get_package_share_directory("go2_description")`将返回`go2_description`功能包的`share`安装路径(
 `~/Code/unitree_go2_ws/install/go2_description/share/go2_description`)。
+
+在`display.launch.py`中，启动`rviz2`节点，并配置`rviz`配置文件路径：
+
+```python
+def generate_launch_description():
+    ...
+    go2_driver_pkg = get_package_share_directory("go2_driver")
+    ...
+    return ([
+        ...,
+        Node(
+            package="rviz2",
+            executable="rviz2",
+            argument=["-d ", os.path.join(go2_driver_pkg, "rviz", "display.rviz")]
+        )
+    ])
+```
+
+其中，`get_package_share_directory("go2_driver")`将返回`go2_driver`功能包的`share`安装路径(
+`~/Code/unitree_go2_ws/install/go2_driver/share/go2_driver`)。
+
+假设在前面的`go2_description`功能包中，没有对`urdf`文件中的激光雷达坐标系进行修改，那么可以在`launch`
+文件中添加[5.3.2.2 配置激光雷达坐标系](#5322-配置激光雷达坐标系)所述的坐标系变换节点，从而实现激光雷达的坐标系映射节点：
+
+```python
+def generate_launch_description():
+    ...
+    return ([
+        ...,
+        Node(
+            package="tf2_ros",
+            executable="static_transform_publisher",
+            arguments=["--frame-id", "radar", "--child-frame-id", "utlidar_lidar"]
+        )
+    ])
+```
+
+执行上述[5.2.2 C++桥接功能实现](#522-c桥接功能实现)中实现的C++消息桥接功能包`go2_twist_bridge`中的节点，实现速度消息桥接：
+
+```python
+def generate_launch_description():
+    ...
+    return ([
+        ...,
+        Node(
+            package="go2_twist_bridge",
+            executable="go2_twist_bridge"
+        )
+    ])
+```
+
+其中，`package="go2_twist_bridge"`表示调用`go2_twist_bridge`功能包；`executable="go2_twist_bridge"`表示执行该功能包下的
+`go2_twist_bridge`节点(也就是源`cpp`文件的前缀名称)。
+
+同时加入本节中实现的驱动节点`driver`，执行里程计、关节状态消息的发布节点：
+
+```python
+def generate_launch_description():
+    ...
+    return ([
+        ...,
+        Node(
+            package="go2_driver",
+            executable="driver"
+        )
+    ])
+```
