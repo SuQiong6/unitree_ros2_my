@@ -10,8 +10,8 @@ IMUState imu_state # IMU状态
 	float32[3] accelerometer # 加速度(m/s^s)
 	float32[3] rpy # 欧拉角
 	int8 temperature
-MotorState[20] motor_state # 电机状态
-	uint8 mode # 运动模式
+MotorState[20] motor_state # 电机编号
+	uint8 mode # 电机状态
 	float32 q # 当前角度(rad)
 	float32 dq # 当前角速度(rad/s)
 	float32 ddq # 当前角加速度(rad/s^2)
