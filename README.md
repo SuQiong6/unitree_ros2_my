@@ -728,7 +728,7 @@ ros2 interface show unitree_go/msg/LowState
 [unitree_gp/msg/LowState](ros2_msg/unitree_go-msg-LowState.msg)数据结构如下所示：
 
 ```text
-uint8[2] head # 请求头
+uint8[2] head # 消息头
 uint8 level_flag
 uint8 frame_reserve
 uint32[2] sn
@@ -740,12 +740,12 @@ IMUState imu_state # IMU状态
 	float32[3] accelerometer # 加速度(m/s^s)
 	float32[3] rpy # 欧拉角
 	int8 temperature
-MotorState[20] motor_state # 电机编号
-	uint8 mode # 电机编号
+MotorState[20] motor_state # 电机状态列表
+	uint8 mode # 电机状态
 	float32 q # 当前角度(rad)
 	float32 dq # 当前角速度(rad/s)
 	float32 ddq # 当前角加速度(rad/s^2)
-	float32 tau_est # 估计的外力(N)
+	float32 tau_est # 估计的力矩(N·m)
 	float32 q_raw # 当前角度原始数值
 	float32 dq_raw # 当前角速度原始数值
 	float32 ddq_raw # 当前角加速度原始数值
@@ -1402,7 +1402,7 @@ ros2 pkg create go2_driver_py --build-type ament_python --dependencies rclpy uni
 
 ##### 5.4.2.1 driver节点实现
 
-节点实现：在功能包`go2_driver`的`src`目录下，编辑`driver.cpp`
+在功能包`go2_driver`的`src`目录下，编辑`driver.cpp`
 文件，用于实现里程计消息发布、广播里程计坐标变换以及发布关节状态信息。见[driver.cpp](./src/base/go2_driver/src/driver.cpp)。
 
 里程计话题为`odom`，其消息数据类型为[nav_msgs/msg/Odometry](ros2_msg/nav_msgs-msg-Odometry.msg)，其数据结构如下所示：
@@ -1504,7 +1504,8 @@ tf_bro_->sendTransform(transform);
 3. 通过`tf2`广播坐标系变换，广播的信息将被所有订阅`tf2`话题的节点接收，不仅是`base`坐标系在`odom`
    坐标系下的位姿信息，还包括其他坐标系(如关节坐标系、激光雷达坐标系等)，都会订阅`tf2`话题，从而实现坐标系的统一。
 
-机器人关节状态话题为``，其数据类型为[sensor_msgs/msg/JointState](ros2_msg/sensor_msgs-msg-JointState.msg)，如下所示：
+机器人关节状态话题为`/joint_states`，其数据类型为[sensor_msgs/msg/JointState](ros2_msg/sensor_msgs-msg-JointState.msg)
+，如下所示：
 
 ```text
 std_msgs/Header header # 消息头
@@ -1519,7 +1520,9 @@ float64[] velocity # 各关节速度列表(rad/s或m/s)
 float64[] effort # 各关节力矩列表(N·m或N)
 ```
 
-Go2机器人发布关节状态的话题为`/lf/lowstate`或`lowstate`
+注意：<u><strong>`name`字段需要的是`joint`关节名称，而非`link`连杆名称</strong></u>。
+
+Go2机器人发布关节状态的话题为`/lf/lowstate`或`/lowstate`
 ，其数据类型为[unitree_go/msg/LowState](./ros2_msg/unitree_go-msg-LowState.msg)
 。在驱动节点中订阅该话题，并解析发布消息中的电机状态数据(Go2包含12个关节电机(一条腿3个)，对应12个关节状态)
 ，从而获取各个关节的角度及速度信息，并发布[sensor_msgs/msg/JointState](ros2_msg/sensor_msgs-msg-JointState.msg)消息。
@@ -1530,11 +1533,11 @@ Go2机器人[go2_description.urdf](./src/base/go2_description/urdf/go2_descripti
    <img src="readme_image/11.png" alt="Go2关节坐标系" style="width: 80%">
 </p>
 
-其中，各关节均处于零点位置，各关节编号及含义如下表所示：
+其中，各关节刚体均处于零点位置，各关节编号及含义如下表所示：
 
 <a id="go2_joint_table"></a>
 
-|     关节     | 电机编号 |   含义    |    父坐标系    |
+|    关节连杆    | 电机编号 |   含义    |    父坐标系    |
 |:----------:|:----:|:-------:|:----------:|
 |  `FL_hip`  | `0`  | 左前腿机身关节 |   `base`   |
 | `FL_thigh` | `1`  | 左前腿大腿关节 |  `FL_hip`  |
@@ -1549,10 +1552,46 @@ Go2机器人[go2_description.urdf](./src/base/go2_description/urdf/go2_descripti
 | `RR_thigh` | `10` | 右后腿大腿关节 |  `RR_hip`  |
 | `RR_calf`  | `11` | 右后腿小腿关节 | `RR_thigh` |
 
+注意，<u><strong>在`urdf`文件中，`link`字段代表的是刚体连杆，定义刚体的同时也相当于定义了一个坐标系(
+有初始偏移，比如说：一个长方体，坐标系可能会定义在内部等位置)。而`joint`字段定义了一个运动变换坐标系，它是固连在`parent link`
+下的中间坐标系(有初始偏移)。`child link`在初始零位与`joint frame`坐标系重合，但是`child link`的运动都是相对于`joint frame`
+的</strong></u>。
+
+比如`FL_hip_joint`关节定义：
+
+```xml
+
+<joint
+        name="FL_hip_joint"
+        type="revolute">
+    <origin
+            xyz="0.1934 0.0465 0"
+            rpy="0 0 0"/>
+    <parent
+            link="base"/>
+    <child
+            link="FL_hip"/>
+    <axis
+            xyz="1 0 0"/>
+    <limit
+            lower="-1.0472"
+            upper="1.0472"
+            effort="23.7"
+            velocity="30.1"/>
+</joint>
+```
+
+那么这个`FL_hip_joint`坐标系相对于`base`坐标系有一个初始偏移(由`origin`定义)，而`FL_hip`会相对于`FL_hip_joint`坐标系沿着
+`x`轴方向旋转。三者关系如下图所示：
+
+<p align="center">
+   <img src="readme_image/12.png" alt="关节坐标系关系" style="width: 60%">
+</p>
+
 ##### 5.4.2.2 rviz配置文件
 
-`rviz`配置文件实现：在功能包`go2_driver`目录下新建`rviz`目录。执行上述`go2_description`功能包，并在`rviz2`中配置完成后，点击保存配置至
-`rviz`目录下，见[go2_driver.rviz](./src/base/go2_driver/rviz/display.rviz)。
+在功能包`go2_driver`目录下新建`rviz`目录。执行上述`go2_description`功能包，并在`rviz2`中配置完成后，点击保存配置至`rviz`
+目录下，见[go2_driver.rviz](./src/base/go2_driver/rviz/display.rviz)。
 
 ##### 5.4.2.3 配置依赖文件
 
@@ -1571,8 +1610,7 @@ install(DIRECTORY launch params rviz DESTINATION share/${PROJECT_NAME}/)
 
 ##### 5.4.2.4 构建launch文件
 
-`launch`文件实现：在功能包目录下新建`launch`
-目录，并新建[go2_driver_launch.launch.py](./src/base/go2_driver/launch/driver.launch.py)文件。
+在功能包目录下新建`launch`目录，并新建[go2_driver_launch.launch.py](./src/base/go2_driver/launch/driver.launch.py)文件。
 
 其中，由于需要包含[5.3.2 可视化功能实现](#532-可视化功能实现)实现的`go2_description`功能包，因此需要在返回值中包含该
 `launch`文件，如下所示：
@@ -1662,3 +1700,52 @@ def generate_launch_description():
         )
     ])
 ```
+
+##### 5.4.2.5 构建params参数文件
+
+在功能包`go2_driver`目录下，新建`params`目录，并新建[driver_params.yaml](./src/base/go2_driver/params/driver_params.yaml)
+文件，用于配置驱动节点参数。
+
+将上述`driver`节点编译完成并执行后，在终端中输入如下指令可以看到其相关参数：
+
+```bash
+ros2 param dump /driver
+```
+
+将输出的参数内容复制到`driver_params.yaml`文件中，并根据需要修改参数值。
+
+在`launch`文件中，为`driver`节点加载参数文件：
+
+```python
+Node(
+    package="go2_driver",
+    executable="driver",
+    parameters=[os.path.join(go2_driver_pkg, "params", "driver_params.yaml")]
+)
+```
+
+##### 5.4.2.6 编译并执行功能包
+
+进入工作空间根目录，编译功能包：
+
+```bash
+colcon build --packages-select go2_driver
+source ./install/setup.bash
+```
+
+执行`launch`文件：
+
+```bash
+ros2 launch go2_driver driver.launch.py
+```
+
+测试效果如下所示：
+
+![驱动测试](./readme_image/13.gif)
+
+#### 5.4.3 Python驱动功能实现
+
+##### 5.4.3.1 节点实现
+
+在功能包`go2_driver_py`的`go2_driver_py`目录下，编辑[driver_py.py](./src/base/go2_driver_py/go2_driver_py/driver_py.py)
+文件，实现功能同C++驱动节点实现。

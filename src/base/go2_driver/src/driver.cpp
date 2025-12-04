@@ -25,7 +25,6 @@
 #include "unitree_go/msg/sport_mode_state.hpp"
 #include "nav_msgs/msg/odometry.hpp"
 #include "tf2_ros/transform_broadcaster.h"
-#include "tf2/LinearMath/Quaternion.h"
 #include "geometry_msgs/msg/transform_stamped.hpp"
 
 using namespace std::placeholders;
@@ -51,9 +50,21 @@ public:
             "/lf/sportmodestate", 10, std::bind(&Driver::mode_cb, this, _1));
         // 里程计发布器
         odom_pub_ = this->create_publisher<nav_msgs::msg::Odometry>("odom", 10);
+        // 关节状态发布器
+        joint_state_pub_ = this->create_publisher<sensor_msgs::msg::JointState>("joint_states", 10);
+        // 低层状态订阅器
+        low_state_sub_ = this->create_subscription<unitree_go::msg::LowState>(
+            "lf/lowstate",
+            10,
+            std::bind(&Driver::low_state_cb, this, _1)
+        );
     }
 
 private:
+    // 发布关节状态信息
+    rclcpp::Publisher<sensor_msgs::msg::JointState>::SharedPtr joint_state_pub_;
+    // 订阅低层状态信息
+    rclcpp::Subscription<unitree_go::msg::LowState>::SharedPtr low_state_sub_;
     // 广播坐标变换
     std::unique_ptr<tf2_ros::TransformBroadcaster> tf_bro_;
     // 是否发布坐标变换
@@ -111,6 +122,32 @@ private:
         // 广播坐标系变换
         tf_bro_->sendTransform(transform);
     }
+
+    // 低层状态订阅器回调函数
+    void low_state_cb(const unitree_go::msg::LowState::SharedPtr low_state)
+    {
+        // 订阅Go2低层状态信息，组织消息并发布
+        sensor_msgs::msg::JointState joint_state;
+        // 消息头
+        joint_state.header.stamp = this->now();
+        // 各关节名称
+        joint_state.name = {
+            "FL_hip_joint", "FL_thigh_joint", "FL_calf_joint",
+            "FR_hip_joint", "FR_thigh_joint", "FR_calf_joint",
+            "RL_hip_joint", "RL_thigh_joint", "RL_calf_joint",
+            "RR_hip_joint", "RR_thigh_joint", "RR_calf_joint"
+        };
+        // 各关节信息转换(遍历)
+        for (size_t i = 0; i < 12; i++)
+        {
+            auto motor = low_state->motor_state[i]; // 获取某个关节的所有信息
+            joint_state.position.push_back(motor.q); // position列表添加当前关节位置状态
+            joint_state.velocity.push_back(motor.dq); // velocity列表添加当前关节速度状态
+            joint_state.effort.push_back(motor.tau_est); // effort列表添加当前关节力矩状态
+        }
+        // 关节消息发布
+        joint_state_pub_->publish(joint_state);
+    }
 };
 
 int main(const int argc, char** argv)
@@ -118,6 +155,5 @@ int main(const int argc, char** argv)
     rclcpp::init(argc, argv);
     rclcpp::spin(std::make_shared<Driver>());
     rclcpp::shutdown();
-
     return 0;
 }

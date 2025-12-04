@@ -34,6 +34,7 @@ def generate_launch_description():
             launch_description_source=PythonLaunchDescriptionSource(
                 launch_file_path=os.path.join(go2_description_pkg, "launch", "display.launch.py")
             ),
+            # 机器人关节状态由driver节点发布，因此这里不需要joint_state_publisher节点
             launch_arguments={
                 "use_joint_state_publisher": "false",
             }.items(),
@@ -59,10 +60,7 @@ def generate_launch_description():
         # 5. 里程计消息发布节点
         Node(
             package="go2_driver",
-            executable="driver"
-        ),
-        Node(
-            package="go2_description",
-            executable="go2_joint_state_from_lowstate.py"
+            executable="driver",
+            parameters=[os.path.join(go2_driver_pkg, "params", "driver_params.yaml")]
         )
     ])
