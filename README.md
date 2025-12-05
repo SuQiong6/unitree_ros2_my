@@ -1703,7 +1703,7 @@ def generate_launch_description():
 
 ##### 5.4.2.5 构建params参数文件
 
-在功能包`go2_driver`目录下，新建`params`目录，并新建[driver_params.yaml](./src/base/go2_driver/params/driver_params.yaml)
+在功能包`go2_driver`目录下，新建`params`目录，并新建[driver_params.yaml](src/base/go2_driver/params/driver_py_params.yaml)
 文件，用于配置驱动节点参数。
 
 将上述`driver`节点编译完成并执行后，在终端中输入如下指令可以看到其相关参数：
@@ -1749,3 +1749,36 @@ ros2 launch go2_driver driver.launch.py
 
 在功能包`go2_driver_py`的`go2_driver_py`目录下，编辑[driver_py.py](./src/base/go2_driver_py/go2_driver_py/driver_py.py)
 文件，实现功能同C++驱动节点实现。
+
+#### 5.4.3.2 rviz配置文件
+
+新建`rviz`文件夹，同理于C++实现，配置并保存[display.rviz](./src/base/go2_driver_py/rviz/display.rviz)文件。
+
+#### 5.4.3.3 配置依赖文件
+
+相比于C++需要编辑[CMakeLists.txt](./src/base/go2_driver/CMakeLists.txt)
+，从而配置依赖及功能包安装，Python功能包的依赖和安装需要对功能包路径下的[setup.py](./src/base/go2_driver_py/setup.py)
+文件进行编辑。
+
+为了将上述添加的`launch`、`params`、`rviz`文件夹几相关文件在`colcon build`后打包至`install`安装目录，需要对其`date_files`
+文件路径进行指定，如下所示：
+
+```python
+from glob import glob
+
+...
+setup(
+    ...,
+    data_files=[
+        ...,
+        ('share/' + package_name + '/launch', glob('launch/*.launch.py')),
+        ('share/' + package_name + '/params', glob('params/*params.yaml')),
+        ('share/' + package_name + '/rviz', glob('rviz/*.rviz'))
+    ],
+)
+```
+
+## 第四章 Unitree Go2例程
+
+在ROS2中，通信机制无疑是重中之重。本章将结合Unitree Go2实现一些通信机制相关的功能包，借此掌握ROS2中话题、服务、动作、参数等通信机制，并熟悉ROS2和Unitree
+Go2的一些常用接口。

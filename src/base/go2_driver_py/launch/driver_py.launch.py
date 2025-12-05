@@ -60,7 +60,7 @@ def generate_launch_description():
         # 5. 里程计消息发布节点
         Node(
             package="go2_driver_py",
-            executable="driver_py"
-            # parameters=[os.path.join(go2_driver_pkg, "params", "driver_params.yaml")]
+            executable="driver_py",
+            parameters=[os.path.join(go2_driver_pkg, "params", "driver_py_params.yaml")]
         )
     ])

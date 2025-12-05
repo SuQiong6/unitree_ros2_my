@@ -34,7 +34,7 @@ class Driver : public rclcpp::Node
 public:
     Driver() : Node("driver")
     {
-        RCLCPP_INFO(this->get_logger(), "Driver node started!");
+        RCLCPP_INFO(this->get_logger(), "Go2 Driver node started!");
         // 声明参数
         this->declare_parameter("publish_odom_tf", true);
         this->declare_parameter("odom_frame", "odom");
@@ -54,7 +54,7 @@ public:
         joint_state_pub_ = this->create_publisher<sensor_msgs::msg::JointState>("joint_states", 10);
         // 低层状态订阅器
         low_state_sub_ = this->create_subscription<unitree_go::msg::LowState>(
-            "lf/lowstate",
+            "/lf/lowstate",
             10,
             std::bind(&Driver::low_state_cb, this, _1)
         );
@@ -69,7 +69,7 @@ private:
     std::unique_ptr<tf2_ros::TransformBroadcaster> tf_bro_;
     // 是否发布坐标变换
     bool publish_tf_;
-    // Go2的状态订阅器
+    // Go2高层状态订阅器
     rclcpp::Subscription<unitree_go::msg::SportModeState>::SharedPtr mode_sub_;
     // 里程计发布器
     rclcpp::Publisher<nav_msgs::msg::Odometry>::SharedPtr odom_pub_;
