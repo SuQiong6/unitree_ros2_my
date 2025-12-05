@@ -8,6 +8,8 @@
 /src/helloworld/helloworld_py/resource/
 /src/helloworld/helloworld_py/test/
 /src/base/go2_description/urdf/.history/
+/src/base/go2_description/urdf/Amended_collision_model.png
+/src/base/go2_description/urdf/Normal_collision_model.png
 /src/base/go2_description/cmake-build-debug/
 /src/base/go2_teleop_ctrl_keyboard/resource/
 /src/base/go2_teleop_ctrl_keyboard/test/
