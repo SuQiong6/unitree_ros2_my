@@ -1124,7 +1124,7 @@ ros2 pkg create go2_twist_bridge_py --build-type ament_python --dependencies rcl
 
 ##### 5.2.2.1 配置josn库及include文件
 
-复制`~/unitree_ros2/example/src/include`目录下的`nlohmann`目录，复制到当前功能包的`include`目录下。
+将`~/unitree_ros2/example/src/include`目录下的`nlohmann`目录，复制到当前功能包的`include`目录下。
 
 在`include`目录下，新建`sport_model.hpp`
 文件。该文件定义了一些机器人运动所需的协议码，见[sport_model.hpp](src/base/go2_twist_bridge/include/sport_model.hpp)。
@@ -1741,7 +1741,9 @@ ros2 launch go2_driver driver.launch.py
 
 测试效果如下所示：
 
-![驱动测试](./readme_image/13.gif)
+<a id="driver_test_gif"></a>
+
+![Go2驱动测试](./readme_image/13.gif)
 
 #### 5.4.3 Python驱动功能实现
 
@@ -1811,24 +1813,26 @@ source ./install/setup.bash
 ros2 launch go2_driver_py driver_py.launch.py
 ```
 
-## 第四章 Unitree Go2例程
+功能包执行效果同C++实现类似，见[Go2驱动测试](#driver_test_gif)。
+
+## 第六章 Unitree Go2例程
 
 在ROS2中，通信机制无疑是重中之重。本章将结合Unitree Go2实现一些通信机制相关的例程，借此掌握ROS2中的话题、服务、动作、参数等融信机制，并熟悉ROS2和Unitree
 Go2的一些常用接口。
 
-### 4.1 Go2巡航与位置获取
+### 6.1 Go2巡航与位置获取
 
-#### 4.1.1 Go2巡航案例及案例分析
+#### 6.1.1 Go2巡航案例及案例分析
 
-##### 4.1.1.1 需求分析
+##### 6.1.1.1 需求分析
 
 编写一个ROS2节点，通过参数设置线速度和角速度，控制机器人以圆周运动的方式巡航。
 
-##### 4.1.1.2 实现策略分析
+##### 6.1.1.2 实现策略分析
 
 该案例与上述的速度指令发布实现类似，但现在速度可以通过参数进行动态调整。因此，为了支持这一动态调整功能，需要在原有基础上添加相关的参数服务。
 
-##### 4.1.1.3 流程简介
+##### 6.1.1.3 流程简介
 
 主要步骤如下：
 
@@ -1840,7 +1844,7 @@ Go2的一些常用接口。
 
 本案例将采用C++和Python分别实现，二者都遵循上述实现流程。
 
-##### 4.1.1.4 准备工作
+##### 6.1.1.4 准备工作
 
 终端下进入工作空间的`src/tutorial`目录，调用如下指令分别创建C++功能包和Python功能包：
 
@@ -1866,3 +1870,41 @@ data_files = [
     ('share/' + package_name + '/params', glob('params/*params.yaml'))
 ],
 ```
+
+#### 6.1.2 C++巡航功能实现
+
+##### 6.1.2.1 节点实现
+
+将`./src/base/go2_twist_bridge/include`下的[nlohmann](./src/base/go2_twist_bridge/include/nlohmann)
+目录及[sport_model.hpp](./src/base/go2_twist_bridge/include/sport_model.hpp)文件，复制到当前功能包的`include`目录下。
+
+编辑[go2_ctrl.cpp](./src/tutorial/go2_tutorial/src/go2_ctrl.cpp)文件，实现巡航功能。
+
+##### 6.1.2.2 编写launch文件
+
+在`launch`目录下，新建并编辑[go2_ctrl.launch.py](./src/tutorial/go2_tutorial/launch/go2_ctrl.launch.py)。
+
+##### 6.1.2.3 编译功能包
+
+进入工作空间根目录，编译功能包：
+
+```bash
+colcon build --packages-select go2_tutorial
+```
+
+##### 6.1.2.4 执行功能包
+
+在当前工作空间下，启动终端并执行功能包：
+
+```bash
+ros2 launch go2_tutorial go2_ctrl.launch.py
+```
+
+在另一个终端中，启动`rqt`：
+
+```bash
+rqt
+```
+
+选择`Plugins` -> `Configuration`，打开参数配置界面。再点击`Dynamic Reconfigure`，选择当前节点，将`sport_api_id`设置为`1008`
+，在设置`vx`、`vy`及`vyaw`的值，执行Go2巡航控制。
