@@ -1703,7 +1703,7 @@ def generate_launch_description():
 
 ##### 5.4.2.5 构建params参数文件
 
-在功能包`go2_driver`目录下，新建`params`目录，并新建[driver_params.yaml](src/base/go2_driver/params/driver_py_params.yaml)
+在功能包`go2_driver`目录下，新建`params`目录，并新建[driver_params.yaml](src/base/go2_driver/params/driver_params.yaml)
 文件，用于配置驱动节点参数。
 
 将上述`driver`节点编译完成并执行后，在终端中输入如下指令可以看到其相关参数：
@@ -1778,7 +1778,38 @@ setup(
 )
 ```
 
+##### 5.4.3.4 构建launch文件
+
+在功能包目录下新建`launch`目录，并新建[driver_py.launch.py](./src/base/go2_driver_py/launch/driver_py.launch.py)
+文件。实现同C++功能包驱动`launch`文件实现。
+
+##### 5.4.3.5 构建params参数文件
+
+在功能包`go2_driver_py`目录下，新建`params`
+目录，并新建[driver_py_params.yaml](src/base/go2_driver_py/params/driver_py_params.yaml)文件，用于配置驱动节点参数。
+
+将上述`driver_py`节点编译完成并执行后，在终端中输入如下指令可以看到其相关参数：
+
+```bash
+ros2 param dump /driver_py
+```
+
+将输出的参数内容复制到`driver_py_params.yaml`文件中，并根据需要修改参数值。
+
+##### 5.4.3.6 编译并执行功能包
+
+进入工作空间根目录，编译功能包：
+
+```bash
+colcon build --packages-select go2_driver_py
+source ./install/setup.bash
+```
+
+执行`launch`文件：
+
+```bash
+ros2 launch go2_driver_py driver_py.launch.py
+```
+
 ## 第四章 Unitree Go2例程
 
-在ROS2中，通信机制无疑是重中之重。本章将结合Unitree Go2实现一些通信机制相关的功能包，借此掌握ROS2中话题、服务、动作、参数等通信机制，并熟悉ROS2和Unitree
-Go2的一些常用接口。
