@@ -1813,3 +1813,56 @@ ros2 launch go2_driver_py driver_py.launch.py
 
 ## 第四章 Unitree Go2例程
 
+在ROS2中，通信机制无疑是重中之重。本章将结合Unitree Go2实现一些通信机制相关的例程，借此掌握ROS2中的话题、服务、动作、参数等融信机制，并熟悉ROS2和Unitree
+Go2的一些常用接口。
+
+### 4.1 Go2巡航与位置获取
+
+#### 4.1.1 Go2巡航案例及案例分析
+
+##### 4.1.1.1 需求分析
+
+编写一个ROS2节点，通过参数设置线速度和角速度，控制机器人以圆周运动的方式巡航。
+
+##### 4.1.1.2 实现策略分析
+
+该案例与上述的速度指令发布实现类似，但现在速度可以通过参数进行动态调整。因此，为了支持这一动态调整功能，需要在原有基础上添加相关的参数服务。
+
+##### 4.1.1.3 流程简介
+
+主要步骤如下：
+
+1. 编写节点实现；
+2. 编写`launch`文件；
+3. 编辑配置文件；
+4. 编译；
+5. 执行。
+
+本案例将采用C++和Python分别实现，二者都遵循上述实现流程。
+
+##### 4.1.1.4 准备工作
+
+终端下进入工作空间的`src/tutorial`目录，调用如下指令分别创建C++功能包和Python功能包：
+
+```bash
+ros2 pkg create go2_tutorial --build-type ament_cmake --dependencies rclcpp unitree_go unitree_api --node-name go2_ctrl
+ros2 pkg create go2_tutorial_py --build-type ament_python --dependencies rclpy unitree_go unitree_api --node-name go2_ctrl_py
+```
+
+同时分别在两个功能包下都新建`launch`和`params`目录，并做相关配置。
+
+在`go2_tutorial`功能包的[CMakeLists.txt](./src/tutorial/go2_tutorial/CMakeLists.txt)文件中，添加如下内容：
+
+```cmake
+install(DIRECTORY launch params DESTINATION share/${PROJECT_NAME}/)
+```
+
+在`go2_tutorial_py`功能包的[setup.py](./src/tutorial/go2_tutorial_py/setup.py)文件中，添加如下内容：
+
+```python
+data_files = [
+    ...,
+    ('share/' + package_name + '/launch', glob('launch/*.launch.py')),
+    ('share/' + package_name + '/params', glob('params/*params.yaml'))
+],
+```
