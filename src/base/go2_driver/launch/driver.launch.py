@@ -18,6 +18,16 @@ import os
 def generate_launch_description():
     # go2_avoid包安装路径
     go2_avoid_pkg = get_package_share_directory("go2_avoid")
+    # 避障启停开关
+    enable_avoid = DeclareLaunchArgument(
+        name="enable_avoid",
+        default_value="false"
+    )
+    # 网口配置
+    net_if = DeclareLaunchArgument(
+        name="net_if",
+        default_value=os.environ.get("UNITREE_NET_IF")
+    )
     # go2_description包安装路径
     go2_description_pkg = get_package_share_directory("go2_description")
     # go2_driver包安装路径
@@ -30,6 +40,8 @@ def generate_launch_description():
     )
 
     return LaunchDescription([
+        enable_avoid,
+        net_if,
         use_rviz,
         # 1. 启动机器人模型可视化launch文件
         IncludeLaunchDescription(
@@ -47,8 +59,8 @@ def generate_launch_description():
                 launch_file_path=os.path.join(go2_avoid_pkg, "launch", "go2_avoid.launch.py")
             ),
             launch_arguments={
-                "go2_net_if": os.environ.get("UNITREE_NET_IF"),
-                "enable_avoid": "false"
+                "go2_net_if": LaunchConfiguration("net_if"),
+                "enable_avoid": LaunchConfiguration("enable_avoid")
             }.items()
         ),
         # 3. rviz2节点，并指定rviz配置文件

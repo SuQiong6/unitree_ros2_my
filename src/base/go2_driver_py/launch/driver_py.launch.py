@@ -26,8 +26,22 @@ def generate_launch_description():
         default_value="true",
         description="Whether to launch the rviz node"
     )
+    # go2_avoid包安装路径
+    go2_avoid_pkg = get_package_share_directory("go2_avoid")
+    # 避障启停开关
+    enable_avoid = DeclareLaunchArgument(
+        name="enable_avoid",
+        default_value="false"
+    )
+    # 网口配置
+    net_if = DeclareLaunchArgument(
+        name="net_if",
+        default_value=os.environ.get("UNITREE_NET_IF")
+    )
 
     return LaunchDescription([
+        enable_avoid,
+        net_if,
         use_rviz,
         # 1. 启动机器人模型可视化launch文件
         IncludeLaunchDescription(
@@ -39,25 +53,35 @@ def generate_launch_description():
                 "use_joint_state_publisher": "false",
             }.items(),
         ),
-        # 2. rviz2节点，并指定rviz配置文件
+        # 2. 启动/关闭Go2避障功能launch文件
+        IncludeLaunchDescription(
+            launch_description_source=PythonLaunchDescriptionSource(
+                launch_file_path=os.path.join(go2_avoid_pkg, "launch", "go2_avoid.launch.py")
+            ),
+            launch_arguments={
+                "go2_net_if": LaunchConfiguration("net_if"),
+                "enable_avoid": LaunchConfiguration("enable_avoid")
+            }.items()
+        ),
+        # 3. rviz2节点，并指定rviz配置文件
         Node(
             package="rviz2",
             executable="rviz2",
             arguments=["-d", os.path.join(go2_driver_pkg, "rviz", "display.rviz")],
             condition=IfCondition(LaunchConfiguration("use_rviz"))
         ),
-        # 3. 激光雷达坐标系映射节点
+        # 4. 激光雷达坐标系映射节点
         Node(
             package="tf2_ros",
             executable="static_transform_publisher",
             arguments=["--frame-id", "radar", "--child-frame-id", "utlidar_lidar"]
         ),
-        # 4. 速度消息桥接节点
+        # 5. 速度消息桥接节点
         Node(
             package="go2_twist_bridge",
             executable="go2_twist_bridge"
         ),
-        # 5. 里程计消息发布节点
+        # 6. 里程计消息发布节点
         Node(
             package="go2_driver_py",
             executable="driver_py",

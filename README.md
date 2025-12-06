@@ -1908,7 +1908,7 @@ sdk_exe = os.path.join(go2_avoid_pkg, "lib", "go2_avoid", "go2_avoid_sdk")
 colcon build --packages-select go2_avoid
 ```
 
-注意：该功能的SDK接口需要对系统内核的网络参数进行访问并配置(因此，官方例程是在`sudo`下运行)
+注意：该功能的SDK接口需要对系统内核的网络参数进行访问并配置(因此官方例程是在`sudo`下运行)
 。为了使可执行文件获得相应权限，在每次修改可执行文件的源码并编译后，需要对安装目录下的可执行文件赋予相应的网络权限：
 
 ```bash
@@ -1986,6 +1986,15 @@ data_files = [
 
 编辑[go2_ctrl.cpp](./src/tutorial/go2_tutorial/src/go2_ctrl.cpp)文件，实现巡航功能。
 
+其中，通过`Node::declare_parameter`声明参数，从而使得这些参数可以通过`rqt`等工具进行动态调整：
+
+```cpp
+this->declare_parameter("sport_api_id", ROBOT_SPORT_API_ID_BALANCESTAND);
+this->declare_parameter("vx", 0.0);
+this->declare_parameter("vy", 0.0);
+this->declare_parameter("vz", 0.0);
+```
+
 ##### 6.1.2.2 编写launch文件
 
 在`launch`目录下，新建并编辑[go2_ctrl.launch.py](./src/tutorial/go2_tutorial/launch/go2_ctrl.launch.py)。
@@ -2012,5 +2021,35 @@ ros2 launch go2_tutorial go2_ctrl.launch.py
 rqt
 ```
 
-选择`Plugins` -> `Configuration`，打开参数配置界面。再点击`Dynamic Reconfigure`，选择当前节点，将`sport_api_id`设置为`1008`
-，在设置`vx`、`vy`及`vyaw`的值，执行Go2巡航控制。
+选择`Plugins` -> `Configuration`，打开参数配置界面。再点击`Dynamic Reconfigure`，选择当前节点`go2_ctrl`，将`sport_api_id`设置为
+`1008`，在设置`vx`、`vy`及`vyaw`的值，执行Go2巡航控制，如下图所示：
+
+<p align="center">
+   <img src="readme_image/14.png" alt="Go2巡航参数设置" style="width: 80%">
+</p>
+
+#### 6.1.3 Python巡航功能实现
+
+##### 6.1.3.1 节点实现
+
+将[sport_model.py](./src/base/go2_twist_bridge_py/go2_twist_bridge_py/sport_model.py)文件，复制到当前功能包的
+`go2_tutorial_py`目录下。
+
+编辑[go2_ctrl_py.py](./src/tutorial/go2_tutorial_py/go2_tutorial_py/go2_ctrl_py.py)
+文件，实现巡航功能。同[6.1.2 C++巡航功能实现](#612-c巡航功能实现)。
+
+##### 6.1.3.2 编写launch文件
+
+在`launch`目录下，新建并编辑[go2_ctrl_py.launch.py](./src/tutorial/go2_tutorial/launch/go2_ctrl.launch.py)。
+
+##### 6.1.3.3 编译功能包
+
+进入工作空间根目录，编译功能包：
+
+```bash
+colcon build --packages-select go2_tutorial_py
+```
+
+##### 6.1.3.4 执行功能包
+
+同理于C++功能包[6.1.2.4 执行功能包](#6124-执行功能包)。
