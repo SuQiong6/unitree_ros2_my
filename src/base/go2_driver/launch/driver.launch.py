@@ -16,6 +16,8 @@ import os
 
 
 def generate_launch_description():
+    # go2_avoid包安装路径
+    go2_avoid_pkg = get_package_share_directory("go2_avoid")
     # go2_description包安装路径
     go2_description_pkg = get_package_share_directory("go2_description")
     # go2_driver包安装路径
@@ -37,27 +39,37 @@ def generate_launch_description():
             # 机器人关节状态由driver节点发布，因此这里不需要joint_state_publisher节点
             launch_arguments={
                 "use_joint_state_publisher": "false",
-            }.items(),
+            }.items()
         ),
-        # 2. rviz2节点，并指定rviz配置文件
+        # 2. 启动/关闭Go2避障功能launch文件
+        IncludeLaunchDescription(
+            launch_description_source=PythonLaunchDescriptionSource(
+                launch_file_path=os.path.join(go2_avoid_pkg, "launch", "go2_avoid.launch.py")
+            ),
+            launch_arguments={
+                "go2_net_if": os.environ.get("UNITREE_NET_IF"),
+                "enable_avoid": "false"
+            }.items()
+        ),
+        # 3. rviz2节点，并指定rviz配置文件
         Node(
             package="rviz2",
             executable="rviz2",
             arguments=["-d", os.path.join(go2_driver_pkg, "rviz", "display.rviz")],
             condition=IfCondition(LaunchConfiguration("use_rviz"))
         ),
-        # 3. 激光雷达坐标系映射节点
+        # 4. 激光雷达坐标系映射节点
         Node(
             package="tf2_ros",
             executable="static_transform_publisher",
             arguments=["--frame-id", "radar", "--child-frame-id", "utlidar_lidar"]
         ),
-        # 4. 速度消息桥接节点
+        # 5. 速度消息桥接节点
         Node(
             package="go2_twist_bridge",
             executable="go2_twist_bridge"
         ),
-        # 5. 里程计消息发布节点
+        # 6. 里程计消息发布节点
         Node(
             package="go2_driver",
             executable="driver",

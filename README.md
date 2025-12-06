@@ -180,6 +180,7 @@ source /opt/ros/humble/setup.bash
 source &HOME/unitree_ros2/cyclonedds_ws/install/setup.bash
 export RMW_IMPLEMENTATION=rmw_cyclonedds_cpp
 export CYCLONEDDS_URI='<CycloneDDS><Domain><General><Interface><NetworkInterface name="eno1" priority="default" multicast="default"></Interface></General></Domain></CycloneDDS>'
+export UNITREE_NET_IF=eno1
 ```
 
 其中`eno1`替换为实际连接Go2机器人的网卡名称，`humble`可以替换为实际使用的ROS2版本。
@@ -1367,7 +1368,7 @@ rviz2
 
 ##### 5.4.1.2 实现策略分析
 
-Unitree Go2驱动包相关功能点实现策略如下：
+Unitree Go2驱动包相关功能实现策略如下：
 
 1. 机器人模型集成：加载并显示Unitree Go2的`urdf`模型，支持`rviz2`中可视化。因此需要包含上述的`go2_description`机器人模型可视化功能包；
 2. 里程计消息发布：订阅机器人状态，获取位姿信息，生成并发布[nav_msgs/Odometry](ros2_msg/nav_msgs-msg-Odometry.msg)
@@ -1814,6 +1815,111 @@ ros2 launch go2_driver_py driver_py.launch.py
 ```
 
 功能包执行效果同C++实现类似，见[Go2驱动测试](#driver_test_gif)。
+
+### 5.5 ROS2调用Unitree SDK2
+
+Go2中的一些功能需要调用`unitree_sdk2`中的接口才能实现(比如：避障功能)，因此需要单独编译调用`unirtree_sdk2`库的可执行文件，并在
+`launch`文件中启动。
+
+#### 5.5.1 功能简介及实现分析
+
+利用`unitree_sdk2`中的接口，实现Go2避障功能。由于`unitree_sdk2`库是基于C++实现的，因此本节仅介绍C++功能实现。
+
+##### 5.5.1.1 需求分析
+
+通过调用`unitree_sdk2`中的避障接口`obstacles_avoid_client`，实现Go2避障功能。由于该接口本身已经启动了一个`DDS`
+中间件，如果在ROS2节点中调用该接口，会导致`DDS`冲突，因此通过将该接口编译为独立的可执行文件，并在`launch`
+文件中启动该可执行文件，从而实现避障功能。
+
+##### 5.5.1.2 实现策略分析
+
+Unitree Go2避障功能启停相关功能实现策略如下：
+
+1. 避障功能实现：编写独立的C++节点，调用`unitree_sdk2`中的避障接口`obstacles_avoid_client`，实现避障功能；
+2. 在独立可执行文件中指定网口参数；
+3. 开放参数指定声明，可以通过命令行参数指定避障功能的启停及网口的手动设置；
+4. 在`launch`文件中启动该可执行文件，实现避障功能的启动。
+
+##### 5.5.1.3 实现步骤分析
+
+1. 编写可执行文件实现；
+2. 编写`launch`文件；
+3. 编辑配置文件；
+4. 编译；
+5. 执行。
+
+##### 5.5.1.4 准备工作
+
+在终端中进入工作空间的`src/base`目录，调用如下指令创建功能包：
+
+```bash
+ros2 pkg create go2_avoid --build-type ament_cmake --dependencies rclcpp --node-name go2_avoid
+```
+
+由于需要使用`unitree_sdk2`库，因此需要在系统中编译并安装`unitree_sdk2`，见[2.1.3 安装unitree_sdk2](#213-安装unitree_sdk2)
+，其安装路径默认为`/usr/local/include/unitree_sdk2`。
+
+#### 5.5.2 避障功能实现
+
+##### 5.5.2.1 配置依赖文件
+
+编辑功能包`go2_avoid`目录下的[CMakeLists.txt](./src/base/go2_avoid/CMakeLists.txt)文件，添加如下内容：
+
+```cmake
+find_package(unitree_sdk2 REQUIRED)
+add_executable(go2_avoid_sdk src/go2_avoid_sdk.cpp)
+target_link_libraries(go2_avoid_sdk unitree_sdk2)
+install(TARGETS
+        go2_avoid
+        go2_avoid_sdk
+        DESTINATION lib/${PROJECT_NAME})
+```
+
+编辑功能包`go2_avoid`目录下的[package.xml](./src/base/go2_avoid/package.xml)文件，添加如下依赖：
+
+```xml
+
+<exec_depend>unitree_sdk2</exec_depend>
+```
+
+##### 5.5.2.2 独立避障功能实现
+
+在功能包`go2_avoid`的`src`目录下，新建并编辑[go2_avoid_sdk.cpp](./src/base/go2_avoid/src/go2_avoid_sdk.cpp)，实现避障启停功能。
+
+其中：
+
+1. 通过读取命令行参数，设置避障功能启停及网口参数，并赋值给`avoid_state`及`net_if`；
+2. 需要添加对`unitree_sdk2`库的引用。
+
+##### 5.5.2.3 launch文件实现
+
+注意，根据[CMakeLists.txt](./src/base/go2_avoid/CMakeLists.txt)文件，`go2_avoid_sdk.cpp`文件将被编译为独立的可执行文件
+`go2_avoid_sdk`，并安装在`lib\${PROJECT_NAME}`目录下。因此，在`launch`文件中调用该执行文件时，需要指定其完整路径：
+
+```python
+sdk_exe = os.path.join(go2_avoid_pkg, "lib", "go2_avoid", "go2_avoid_sdk")
+```
+
+##### 5.5.2.4 编译并执行功能包
+
+进入工作空间根目录，编译功能包：
+
+```bash
+colcon build --packages-select go2_avoid
+```
+
+注意：该功能的SDK接口需要对系统内核的网络参数进行访问并配置(因此，官方例程是在`sudo`下运行)
+。为了使可执行文件获得相应权限，在每次修改可执行文件的源码并编译后，需要对安装目录下的可执行文件赋予相应的网络权限：
+
+```bash
+sudo setcap 'cap_net_raw,cap_net_admin+eip' ./go2_avoid_sd
+```
+
+启动终端并执行功能包：
+
+```bash
+ros2 launch go2_avoid go2_avoid.launch.py go2_net_if:=eno1 enable_avoid:=true
+```
 
 ## 第六章 Unitree Go2例程
 

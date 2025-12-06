@@ -9,8 +9,11 @@ endif ()
 find_package(ament_cmake REQUIRED)
 find_package(rclcpp REQUIRED)
 find_package(unitree_api REQUIRED)
+find_package(unitree_sdk2 REQUIRED)
 
 add_executable(go2_avoid src/go2_avoid.cpp)
+add_executable(go2_avoid_sdk src/go2_avoid_sdk.cpp)
+target_link_libraries(go2_avoid_sdk unitree_sdk2)
 target_include_directories(go2_avoid PUBLIC
         $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include>
         $<INSTALL_INTERFACE:include>)
@@ -21,8 +24,12 @@ ament_target_dependencies(
         "unitree_api"
 )
 
-install(TARGETS go2_avoid
+install(TARGETS
+        go2_avoid
+        go2_avoid_sdk
         DESTINATION lib/${PROJECT_NAME})
+
+install(DIRECTORY launch DESTINATION share/${PROJECT_NAME})
 
 if (BUILD_TESTING)
     find_package(ament_lint_auto REQUIRED)
