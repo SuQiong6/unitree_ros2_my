@@ -8,22 +8,33 @@ endif ()
 # find dependencies
 find_package(ament_cmake REQUIRED)
 find_package(rclcpp REQUIRED)
-find_package(unitree_go REQUIRED)
 find_package(unitree_api REQUIRED)
+find_package(nav_msgs REQUIRED)
 
 add_executable(go2_ctrl src/go2_ctrl.cpp)
+add_executable(go2_state src/go2_state.cpp)
 target_include_directories(go2_ctrl PUBLIC
         $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include>
         $<INSTALL_INTERFACE:include>)
-target_compile_features(go2_ctrl PUBLIC c_std_99 cxx_std_17)  # Require C99 and C++17
+target_include_directories(go2_state PUBLIC
+        $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include>
+        $<INSTALL_INTERFACE:include>)
+target_compile_features(go2_ctrl PUBLIC c_std_99 cxx_std_17)
+target_compile_features(go2_state PUBLIC c_std_99 cxx_std_17)
 ament_target_dependencies(
         go2_ctrl
         "rclcpp"
-        "unitree_go"
         "unitree_api"
 )
 
-install(TARGETS go2_ctrl
+ament_target_dependencies(
+        go2_state
+        "rclcpp"
+        "unitree_api"
+        "nav_msgs"
+)
+
+install(TARGETS go2_ctrl go2_state
         DESTINATION lib/${PROJECT_NAME})
 
 install(DIRECTORY launch params DESTINATION share/${PROJECT_NAME}/)

@@ -129,9 +129,18 @@
             - [6.1.2.4 执行功能包](#6124-执行功能包)
         - [6.1.3 Python巡航功能实现](#613-python巡航功能实现)
             - [6.1.3.1 节点实现](#6131-节点实现)
-            - [6.1.3.4 编写launch文件](#6132-编写launch文件)
+            - [6.1.3.2 编写launch文件](#6132-编写launch文件)
             - [6.1.3.3 编译功能包](#6133-编译功能包)
             - [6.1.3.4 执行功能包](#6134-执行功能包)
+        - [6.1.4 Go2位置获取案例及案例分析](#614-go2位置获取案例及案例分析)
+            - [6.1.4.1 案例简介](#6141-案例简介)
+            - [6.1.4.2 案例分析](#6142-案例分析)
+            - [6.1.4.3 流程简介](#6143-流程简介)
+        - [6.1.5 C++位置获取功能实现](#615-c位置获取功能实现)
+            - [6.1.5.1 节点实现](#6151-节点实现)
+            - [6.1.5.2 编写launch和params文件](#6152-编写launch和params文件)
+            - [6.1.5.3 编辑配置文件](#6153-编辑配置文件)
+            - [6.1.5.4 编译并执行](#6154-编译并执行)
 
 ## 第一章 Go2 Pro破解开启权限
 
@@ -2186,3 +2195,123 @@ colcon build --packages-select go2_tutorial_py
 ##### 6.1.3.4 执行功能包
 
 同理于C++功能包[6.1.2.4 执行功能包](#6124-执行功能包)。
+
+#### 6.1.4 Go2位置获取案例及案例分析
+
+##### 6.1.4.1 案例简介
+
+需求：订阅里程计消息，当Go2的位移超过设定的阈值(可通过参数服务动态调整)时，输出一次Go2的坐标。
+
+##### 6.1.4.2 案例分析
+
+该案例的实现需要订阅里程计消息(必须先启动驱动相关节点)，获取机器人坐标，并计算与上一个记录点的距离，当距离大于阈值时，输出当前机器人坐标并更新记录点数据。
+
+##### 6.1.4.3 流程简介
+
+主要步骤如下：
+
+1. 编写节点实现；
+2. 编写`launch`和`params`文件；
+3. 编辑配置文件；
+4. 编译；
+5. 执行。
+
+该案例将采用C++和Python分别实现，二者都遵循上述实现流程。
+
+#### 6.1.5 C++位置获取功能实现
+
+##### 6.1.5.1 节点实现
+
+在功能包`src`目录下，新建并编辑C++文件[go2_state.cpp](./src/tutorial/go2_tutorial/src/go2_state.cpp)。
+
+##### 6.1.5.2 编写launch和params文件
+
+在`launch`目录下，新建并编辑[go2_state.launch.py](./src/tutorial/go2_tutorial/launch/go2_state.launch.py)。
+
+该`launch`
+文件加载了机器人驱动且启动了位置获取节点，后者还加载了[go2_state_params.yaml](./src/tutorial/go2_tutorial/params/go2_state_params.yaml)
+文件。
+
+##### 6.1.5.3 编辑配置文件
+
+在[package.xml](./src/tutorial/go2_tutorial/package.xml)中添加如下依赖：
+
+```xml
+
+<depend>nav_masgs</depend>
+```
+
+在[CMakeLists.txt](./src/tutorial/go2_tutorial/CMakeLists.txt)中添加如下依赖：
+
+```cmake
+find_package(nav_msgs REQUIRED)
+add_executable(go2_state src/go2_state.cpp)
+target_include_directories(go2_state PUBLIC
+        $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include>
+        $<INSTALL_INTERFACE:include>)
+target_compile_features(go2_state PUBLIC c_std_99 cxx_std_17)
+ament_target_dependencies(
+        go2_state
+        "rclcpp"
+        "unitree_api"
+        "nav_msgs"
+)
+install(TARGETS go2_ctrl go2_state
+        DESTINATION lib/${PROJECT_NAME})
+```
+
+##### 6.1.5.4 编译并执行
+
+终端中进入工作空间，编译功能包：
+
+```bash
+colcon build --packages-select go2_tutorial
+```
+
+执行功能包：
+
+```bash
+source ./install/setup.bash
+ros2 launch go2_tutorial go2_state.launch.py
+```
+
+使用键盘或手柄控制Go2运动，当位移超出设定阈值时，就会输出Go2的当前坐标。
+
+#### 6.1.6 Python位置获取功能实现
+
+##### 6.1.6.1 节点实现
+
+在功能包`go2_tutorial`
+目录下，新建并编辑py文件[go2_state_py.py](./src/tutorial/go2_tutorial_py/go2_tutorial_py/go2_state_py.py)。
+
+##### 6.1.6.2 编写launch和params文件
+
+在`launch`目录下，新建并编辑[go2_state_py.launch.py](./src/tutorial/go2_tutorial_py/launch/go2_state_py.launch.py)。
+
+该`launch`
+文件加载了机器人驱动且启动了位置获取节点，后者还加载了[go2_state_py_params.yaml](./src/tutorial/go2_tutorial_py/params/go2_state_py_params.yaml)
+文件。
+
+##### 6.1.6.3 编辑配置文件
+
+在[package.xml](./src/tutorial/go2_tutorial_py/package.xml)中添加如下依赖：
+
+```xml
+
+<depend>nav_masgs</depend>
+```
+
+在[setup.py](./src/tutorial/go2_tutorial/setup.py)中添加如下依赖：
+
+```python
+entry_points = {
+    'console_scripts': [
+        ...,
+        'go2_state_py = go2_tutorial_py.go2_state_py:main'
+    ],
+}
+```
+
+##### 6.1.6.4 编译并执行
+
+同C++实现[6.1.5.4 编译并执行](#6154-编译并执行)。

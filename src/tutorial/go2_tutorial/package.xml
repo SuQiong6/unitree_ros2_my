@@ -10,8 +10,8 @@
     <buildtool_depend>ament_cmake</buildtool_depend>
 
     <depend>rclcpp</depend>
-    <depend>unitree_go</depend>
     <depend>unitree_api</depend>
+    <depend>nav_masgs</depend>
     <exec_depend>ros2launch</exec_depend>
 
     <test_depend>ament_lint_auto</test_depend>
