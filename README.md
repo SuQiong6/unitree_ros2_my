@@ -141,6 +141,24 @@
             - [6.1.5.2 编写launch和params文件](#6152-编写launch和params文件)
             - [6.1.5.3 编辑配置文件](#6153-编辑配置文件)
             - [6.1.5.4 编译并执行](#6154-编译并执行)
+        - [6.1.6 Python位置获取功能实现](#616-python位置获取功能实现)
+            - [6.1.6.1 节点实现](#6161-节点实现)
+            - [6.1.6.2 编写launch和params文件](#6162-编写launch和params文件)
+            - [6.1.6.3 编辑配置文件](#6163-编辑配置文件)
+            - [6.1.6.4 编译并执行](#6164-编译并执行)
+    - [6.2 Go2巡航启停](#62-go2巡航启停)
+        - [6.2.1 Go2巡航启停案例及案例分析](#621-go2巡航启停案例及案例分析)
+            - [6.2.1.1 案例简介](#6211-案例简介)
+            - [6.2.1.2 案例分析](#6212-案例分析)
+            - [6.2.1.3 流程简介](#6213-流程简介)
+            - [6.2.1.4 准备工作](#6214-准备工作)
+        - [6.2.2 服务通信接口定义](#622-服务通信接口定义)
+            - [6.2.2.1 创建并编辑.srv文件](#6221-创建并编辑srv文件)
+            - [6.2.2.2 编辑配置文件](#6222-编辑配置文件)
+            - [6.2.2.3 编译](#6223-编译)
+            - [6.2.2.4 测试](#6224-测试)
+        - [6.2.3 C++巡航启停案例实现](#623-c巡航启停案例实现)
+            - [6.2.3.1 服务端节点实现](#6231-服务端节点实现)
 
 ## 第一章 Go2 Pro破解开启权限
 
@@ -2315,3 +2333,128 @@ entry_points = {
 ##### 6.1.6.4 编译并执行
 
 同C++实现[6.1.5.4 编译并执行](#6154-编译并执行)。
+
+### 6.2 Go2巡航启停
+
+将通过Go2巡航启停案例，掌握ROS2中自定义`srv`接口的流程和方法，并强化服务通信的实现方法。
+
+#### 6.2.1 Go2巡航启停案例及案例分析
+
+##### 6.2.1.1 案例简介
+
+需求：为了实现对Go2的远程巡航控制，开发一个基于ROS2的服务通讯程序。该程序允许客户端发送请求标记(1或0)
+到服务端，服务端根据接收到的标记来控制Go2的巡航状态，并相应机器人的位置信息。
+
+##### 6.2.1.2 案例分析
+
+该案例实现基于服务通信，主要关注以下三点：
+
+1. <u><strong>服务通信接口</strong></u>：需要定义请求数据格式与响应数据格式；
+2. <u><strong>服务通信客户端</strong></u>：需要按照请求数据格式提交数据并处理响应结果；
+3. <u><strong>服务通信服务端</strong></u>：处理请求数据，控制Go2巡航，并产生响应结果。
+
+##### 6.2.1.3 流程简介
+
+案例实现前需要先自定义服务几口，接口准备完毕后，主要步骤如下：
+
+1. 编写服务端实现；
+2. 编写客户端实现；
+3. 编写`launch`文件与`params`文件；
+4. 编辑配置文件；
+5. 编译；
+6. 执行。
+
+该案例的将采用C++和Python分别实现，二者都遵循上述实现流程。
+
+##### 6.2.1.4 准备工作
+
+终端中进入工作空间的`src/tutorial`目录，调用如下指令分别创建C++功能包和Python功能包：
+
+```bash
+ros2 pkg create go2_tutorial_inter
+```
+
+#### 6.2.2 服务通信接口定义
+
+自定义服务接口的主要步骤如下：
+
+1. 创建并编辑`.srv`文件；
+2. 编辑配置文件；
+3. 编译；
+4. 测试。
+
+##### 6.2.2.1 创建并编辑.srv文件
+
+在功能包`go2_tutorial_inter`目录下，新建`srv`
+目录，并在该目录下新建[Cruising.srv](./src/tutorial/go2_tutorial_inter/srv/Cruising.srv)，在文件中输入如下内容：
+
+```srv
+int32 flag
+---
+geometry_msgs/Point point
+```
+
+注意：<u><strong>`srv`接口类型文件名称需要首字母大写，因为会编译为类</strong></u>。
+
+其中，`flag`字段为客户端发送的标记数据，`point`字段为服务端响应的Go2位置信息，且将引用`geometry_msgs/Point`消息类型。
+
+##### 6.2.2.2 编辑配置文件
+
+在功能包`go2_tutorial_inter`目录下，编辑[package.xml](./src/tutorial/go2_tutorial_inter/package.xml)文件，添加如下依赖：
+
+```xml
+
+<depend>geometry_msgs</depend>
+<build_depend>rosidl_default_generator</build_depend>
+<exec_depend>rosidl_dafault_runtime</exec_depend>
+<member_of_group>rosidl_interface_packages</member_of_group>
+```
+
+为了将[Cruising.srv](./src/tutorial/go2_tutorial_inter/srv/Cruising.srv)
+文件转换成对应的C++和Python代码，还需要在[CMakeLists.txt](./src/tutorial/go2_tutorial_inter/CMakeLists.txt)文件中添加如下内容：
+
+```cmake
+find_package(rosidl_default_generators REQUIRED)
+find_package(geometry_msgs REQUIRED)
+rosidl_generate_interfaces(${PROJECT_NAME}
+        "srv/Crusing.srv"
+        DEPENDENCIES geometry_msgs
+)
+```
+
+##### 6.2.2.3 编译
+
+在终端中进入工作空间根目录，编译功能包：
+
+```bash
+colcon build --packages-select go2_tutorial_inter
+```
+
+##### 6.2.2.4 测试
+
+编译完成后，在工作空间下的`install`目录中将生成`Cruising.srv`文件对应的C++和Python代码。可以在终端下进入工作空间根目录，调用如下指令查看生成的服务接口代码：
+
+```bash
+soruce ./install/setup.bash
+ros2 interface show go2_tutorial_inter/Cruising
+```
+
+将输出如下内容：
+
+```text
+# Request data
+int32 flag
+---
+# Response data
+geometry_msgs/Point point
+	float64 x
+	float64 y
+	float64 z
+```
+
+#### 6.2.3 C++巡航启停案例实现
+
+##### 6.2.3.1 服务端节点实现
+
+在功能包`go2_tutorial_inter`的`src`
+目录下，新建并编辑C++文件[go2_cruising_service.cpp](./src/tutorial/go2_tutorial_inter/src/go2_cruising_service.cpp)
