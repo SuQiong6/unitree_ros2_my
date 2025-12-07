@@ -1,7 +1,7 @@
 from launch import LaunchDescription
 from launch.launch_description_sources import PythonLaunchDescriptionSource
 from launch_ros.actions import Node
-from launch.actions import DeclareLaunchArgument, IncludeLaunchDescription
+from launch.actions import IncludeLaunchDescription
 from ament_index_python.packages import get_package_share_directory
 
 import os
@@ -24,9 +24,9 @@ def generate_launch_description():
     # 包含巡航启停服务端(客户端单独启动)
     go2_cruising_server = Node(
         package="go2_tutorial",
-        executable="go2_cruising_server"
+        executable="go2_cruising_server",
+        parameters=[os.path.join(go2_tutorial_pkg, "params", "go2_cruising_params.yaml")],
     )
-
     return LaunchDescription([
         go2_driver,
         go2_ctrl,

@@ -72,9 +72,9 @@ private:
         }
         this->param_client_->set_parameters({
             rclcpp::Parameter("sport_api_id", api_id),
-            rclcpp::Parameter("vx", this->get_parameter("vx").as_double()),
-            rclcpp::Parameter("vy", this->get_parameter("vy").as_double()),
-            rclcpp::Parameter("vz", this->get_parameter("vz").as_double())
+            this->get_parameter("vx"),
+            this->get_parameter("vy"),
+            this->get_parameter("vz"),
         });
         // 2. 生成响应
         response->point = this->current_point_;

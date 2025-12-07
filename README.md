@@ -163,6 +163,8 @@
             - [6.2.3.3 编写launch和params文件](#6233-编写launch和params文件)
             - [6.2.3.4 编辑配置文件](#6234-编辑配置文件)
             - [6.2.3.5 编译并执行](#6235-编译并执行)
+        - [6.2.4 Python巡航启停案例实现](#624-python巡航启停案例实现)
+            - [6.2.4.1 服务端节点实现](#6241-服务端节点实现)
 
 ## 第一章 Go2 Pro破解开启权限
 
@@ -2532,16 +2534,56 @@ RCLCPP_INFO(this->get_logger(), "Successfully connected to parameter server!");
 // 向参数服务端节点注入参数
 this->param_client_->set_parameters({
     rclcpp::Parameter("sport_api_id", api_id),
-    rclcpp::Parameter("vx", this->get_parameter("vx").as_double()),
-    rclcpp::Parameter("vy", this->get_parameter("vy").as_double()),
-    rclcpp::Parameter("vz", this->get_parameter("vz").as_double())
+    this->get_parameter("vx"),
+    this->get_parameter("vy"),
+    this->get_parameter("vz"),
 });
 ```
+
+其中，在`go2_cruising_server`节点中也声明了`vx`、`vy`及`vz`参数，由于与`go2_ctrl`节点中的参数名称相同，因此可以直接通过
+`this->get_parameter("vx")`等方式获取参数值并注入；而`sport_api_id`参数则需要使用`rclcpp::Parameter`进行创建后注入。
 
 ##### 6.2.3.2 客户端节点实现
 
 在功能包`go2_tutorial`的`src`
 目录下，新建并编辑C++文件[go2_cruising_client.cpp](./src/tutorial/go2_tutorial/src/go2_cruising_client.cpp)。
+
+其中，由于客户端节点不需要持续运行，因此可以通过`auto client = std::make_shared<Go2CruisingClient>()`方式创建节点，并通过
+`rclcpp::spin_until_future_complete`函数阻塞等待服务响应结果：
+
+```c++
+// 创建客户端节点
+auto client = std::make_shared<Go2CruisingClient>();
+// 声明客户端
+rclcpp::Client<go2_tutorial_inter::srv::Cruising>::SharedPtr cru_client_;
+// 创建客户端并指定服务名称
+this->cru_client_ = this->create_client<go2_tutorial_inter::srv::Cruising>("/cruising");
+// 等待服务端就绪
+while (!this->cru_client_->wait_for_service(1s))
+{
+    return false;
+}
+// 连接成功后向服务端异步发送数据
+auto send_request(const int32_t flag)
+{
+    // 创建请求对象
+    auto request = std::make_shared<go2_tutorial_inter::srv::Cruising::Request>();
+    // 组织请求数据
+    request->flag = flag;
+    // 异步发送请求
+    return this->cru_client_->async_send_request(request);
+}
+auto response_future = client->send_request(atoi(argv[1])); // atoi函数将字符串转换为整数
+// 阻塞等待服务响应结果
+if (rclcpp::spin_until_future_complete(client, response_future) == rclcpp::FutureReturnCode::SUCCESS)
+    {
+        // 获取响应指针
+        auto response = response_future.get();
+        // 获取坐标信息
+        auto x_point=response->point.x;
+        ...
+    }
+```
 
 ##### 6.2.3.3 编写launch和params文件
 
@@ -2596,14 +2638,14 @@ install(TARGETS go2_ctrl go2_state go2_cruising_server go2_cruising_client
 终端中进入工作空间，编译功能包：
 
 ```bash
-colcon build --packages-select go2_tutorial_inter
+colcon build --packages-select go2_tutorial
 ```
 
 执行功能包：
 
 ```bash
 source ./install/setup.bash
-ros2 launch go2_tutorial_inter go2_cruising.launch.py
+ros2 launch go2_tutorial go2_cruising.launch.py
 ```
 
 指令执行后，Go2驱动启动，且巡航服务就绪。
@@ -2612,14 +2654,26 @@ ros2 launch go2_tutorial_inter go2_cruising.launch.py
 
 ```bash
 source ./install/setup.bash
-ros2 run go2_tutorial_inter go2_cruising_client 1
+ros2 run go2_tutorial go2_cruising_client 1
 ```
 
-Go2开始巡航，并返回启动巡航时的坐标信息。执行如下指令停止巡航：
+Go2开始巡航，并返回启动巡航时的坐标信息。
+
+执行如下指令停止巡航：
 
 ```bash
 source ./install/setup.bash
-ros2 run go2_tutorial_inter go2_cruising_client 0
+ros2 run go2_tutorial go2_cruising_client 0
 ```
 
 Go2停止巡航，并返回停止巡航时的坐标信息。
+
+#### 6.2.4 Python巡航启停案例实现
+
+服务端和客户端均需要包含上述定义的服务接口：
+
+```python
+from go2_tutorial_inter.srv import Cruising
+```
+
+##### 6.2.4.1 服务端节点实现
