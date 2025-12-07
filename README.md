@@ -211,7 +211,7 @@ chmod +x install.sh
 ./install.sh
 ```
 
-其中,`x`为Go2当前固件的次版本号，例如1.1.7则为7。
+其中,`x`为Go2当前固件的版本号，例如1.1.7则为7。
 
 执行：
 
@@ -399,6 +399,14 @@ ROS2的通信机制基于发布-订阅模型(`Publish-Subscribe Model`)，其结
 rqt
 ```
 
+#### 3.1.4 服务(Service)
+
+服务(`Service`)是一种同步通信机制。不同于话题的异步通信(不断发送和接收消息)
+，服务采用一问一答的形式，优点是可以瞬间完成数据交换，且回调函数只会在接收到客户端请求后开始调用。通信双方包括服务端(
+`Server`)和客户端(`Client`)。客户端(`Client`)发送请求(`Request`)到服务器(`Server`)，服务器处理请求并返回响应(`Response`)
+给客户端。适用于需要请求-响应交互的场景。而服务类型是通过`srv`文件定义的，其结构中一般包含请求(`Request`)和响应(`Response`)
+两个部分，文件示例见[Cruising.srv](./src/tutorial/go2_tutorial_inter/srv/Cruising.srv)。
+
 ### 3.2 案例简介
 
 #### 3.2.1 需求
@@ -423,6 +431,18 @@ source ~/Code/unitree_go2_ws/install/setup.bash
 
 为了方便项目管理，可以在`src`目录下，新建不同的目录，存储不同类型的功能包，比如可以为第一个C++功能包和第一个Python功能包创建一个名为
 `helloworld`的目录；为基础功能包创建一个名为`base`的目录；为例程相关功能包创建一个名为`tutorial`的目录。
+
+注意，需要在IDE中配置`cmake`环境`CMAKE_PREFIX_PATH`，指向工作空间下的`install`目录，例如：
+
+```text
+CMAKE_PREFIX_PATH=/home/wizard/Code/unitree_go2_ws/install:/home/wizard/unitree_ros2/cyclonedds_ws/install:/opt/ros/humble:
+```
+
+如下图所示：
+
+<p align="center">
+   <img src="readme_image/15.png" alt="CMake环境配置" style="width: 80%">
+</p>
 
 #### 3.2.3 流程简介
 
@@ -529,37 +549,37 @@ add_executable(hello src/hello.cpp)
 
 其中，关键函数如下：
 
-```cpp
+```c++
 rclcpp::Publisher<消息类型>::SharedPtr 发布者;
 ```
 
 用于创建发布者对象，`消息类型`替换为实际的消息类型。ROS2 C++中对象都是通过智能指针(`SharedPtr`)来管理的。
 
-```cpp
+```c++
 发布者 = rclcpp::Node::create_publisher<消息类型>("话题名称", qos);
 ```
 
 用于配置发布者，`消息类型`替换为实际的消息类型，`话题名称`替换为实际的话题名称，`qos`为QoS配置。
 
-```cpp
+```c++
 rclcpp::TimerBase::SharedPtr 定时器;
 ```
 
 用于创建定时器对象，也是通过智能指针(`SharedPtr`)来管理的。
 
-```cpp
+```c++
 定时器 = rclcpp::Node::create_wall_timer(std::chrono::milliseconds(周期时间),std::bind(回调函数, this));
 ```
 
 用于配置定时器，`周期时间`替换为实际的周期时间，`回调函数`替换为实际的回调函数名称。
 
-```cpp
+```c++
 unitree_api::msg::Request request;
 ```
 
 用于创建发布对象
 
-```cpp
+```c++
 request.header.identity.api_id = 1016;
 ```
 
@@ -613,13 +633,13 @@ request.header.identity.api_id = 1016;
 {"x": 0.2, "y": 0.0, "z": 0.5} // x对应纵向上的线速度，y对应横向上的线速度，z对应偏航的角速度
 ```
 
-```cpp
+```c++
 rclcpp::init(argc, argv);
 ```
 
 用于初始化并启动ROS2，`argc`和`argv`为命令行参数。
 
-```cpp
+```c++
 rclcpp::spin(std::make_shared<HelloWorld>());
 ```
 
@@ -636,7 +656,7 @@ rclcpp::spin(std::make_shared<HelloWorld>());
 | `rclcpp::spin_some(node)` |  只处理一次回调   |    不阻塞     |
 |  `MultiThreadedExecutor`  | 多线程，用于复杂系统 | 可以同时运行多个节点 |
 
-```cpp
+```c++
 rclcpp::shutdown();
 ```
 
@@ -1302,7 +1322,7 @@ ros2 pkg create go2_twist_bridge_py --build-type ament_python --dependencies rcl
 
 其中使用了订阅者订阅话题，定义如下：
 
-```cpp
+```c++
 rclcpp::Subscription<geometry_msgs::msg::Twist>::SharedPtr twist_sub_;
 ...
 twist_sub_ = this->create_subscription<geometry_msgs::msg::Twist>(
@@ -1312,7 +1332,7 @@ twist_sub_ = this->create_subscription<geometry_msgs::msg::Twist>(
 
 其中，`TwistBridge::twist_cb`为回调函数，定义如下：
 
-```cpp
+```c++
 void twist_cb(const geometry_msgs::msg::Twist::SharedPtr twist) {
     ...
 }
@@ -1644,7 +1664,7 @@ Transform transform
 里程计数据类型的`odom`中的`pose`字段进行赋值，其实并非指代直接指代机器人在`odom`坐标系下的位姿，而是指代机器人基坐标系
 `base`在`odom`坐标系下的位姿，而是表示`base`坐标系在`odom`坐标系中的累计位姿变化：
 
-```cpp
+```c++
 odom.pose.pose.position.x = mode->position[0];
 ...
 ```
@@ -1652,7 +1672,7 @@ odom.pose.pose.position.x = mode->position[0];
 而`rviz2`中并非通过订阅位姿信息来获取`base`坐标系在`odom`坐标系下的位姿，而是通过订阅`tf`
 坐标变换来获取的，因此需要在发布里程计消息的同时，广播坐标系变换：
 
-```cpp
+```c++
 ...
 geometry_msgs::msg::TransformStamped transform;
 transform.header.frame_id = odom_frame_;
@@ -2152,7 +2172,7 @@ data_files = [
 
 其中，通过`Node::declare_parameter`声明参数，从而使得这些参数可以通过`rqt`等工具进行动态调整：
 
-```cpp
+```c++
 this->declare_parameter("sport_api_id", ROBOT_SPORT_API_ID_BALANCESTAND);
 this->declare_parameter("vx", 0.0);
 this->declare_parameter("vy", 0.0);
@@ -2458,36 +2478,89 @@ geometry_msgs/Point point
 
 #### 6.2.3 C++巡航启停案例实现
 
+服务端和客户端均需要包含上述定义的服务接口：
+
+```c++
+#include "go2_tutorial_inter/srv/cruising.hpp"
+```
+
 ##### 6.2.3.1 服务端节点实现
 
-在功能包`go2_tutorial_inter`的`src`
-目录下，新建并编辑C++文件[go2_cruising_server.cpp](./src/tutorial/go2_tutorial_inter/src/go2_cruising_server.cpp)
+在功能包`go2_tutorial`的`src`
+目录下，新建并编辑C++文件[go2_cruising_server.cpp](./src/tutorial/go2_tutorial/src/go2_cruising_server.cpp)。
+
+其中，服务端节点需要启动服务器，并实现服务回调函数，用于处理客户端请求并返回响应结果：
+
+```c++
+rclcpp::Service<go2_tutorial_inter::srv::Cruising>::SharedPtr cru_srv_;
+...
+this->cru_srv_ = this->create_service<go2_tutorial_inter::srv::Cruising>(
+    "cruising", std::bind(&Go2CruisingServer::cru_cb, this, _1, _2));
+...
+void cru_cb(const go2_tutorial_inter::srv::Cruising_Request::SharedPtr request,
+            const go2_tutorial_inter::srv::Cruising_Response::SharedPtr response){...}
+```
+
+由于回调函数有两个形参，分别是请求数据和响应数据，因此需要使用`_1`、`_2`两个占位符表示。
+
+编译并单独运行服务端，在另一个终端中，执行如下指令测试服务端功能：
+
+```bash
+ros2 service call /cruising go2_tutorial_inter/srv/Cruising "{flag: 1}"
+```
+
+在服务端节点中，需要调用上述实现的[巡航功能节点](#61-go2巡航与位置获取)
+，并修改参数。ROS2中，节点间的参数修改可以通过创建参数客户端(`ParametersClient`)的方式(与服务的客户端不同)实现：
+
+```c++
+rclcpp::AsyncParametersClient::SharedPtr param_client_;
+...
+// 创建参数客户端并指定服务端节点名称
+this->param_client_ = std::make_shared<rclcpp::AsyncParametersClient>(this, "go2_ctrl");
+// 参数客户端连接到服务端节点
+while (!param_client_->wait_for_service(1s))
+{
+    // 防止进入死循环，按Ctrl+C退出
+    if (!rclcpp::ok())
+    {
+        return;
+    }
+    RCLCPP_INFO(this->get_logger(), "Server connecting...");
+}
+RCLCPP_INFO(this->get_logger(), "Successfully connected to parameter server!");
+...
+// 向参数服务端节点注入参数
+this->param_client_->set_parameters({
+    rclcpp::Parameter("sport_api_id", api_id),
+    rclcpp::Parameter("vx", this->get_parameter("vx").as_double()),
+    rclcpp::Parameter("vy", this->get_parameter("vy").as_double()),
+    rclcpp::Parameter("vz", this->get_parameter("vz").as_double())
+});
+```
 
 ##### 6.2.3.2 客户端节点实现
 
-在功能包`go2_tutorial_inter`的`src`
-目录下，新建并编辑C++文件[go2_cruising_client.cpp](./src/tutorial/go2_tutorial_inter/src/go2_cruising_client.cpp)
+在功能包`go2_tutorial`的`src`
+目录下，新建并编辑C++文件[go2_cruising_client.cpp](./src/tutorial/go2_tutorial/src/go2_cruising_client.cpp)。
 
 ##### 6.2.3.3 编写launch和params文件
 
-在功能包`go2_tutorial_inter`目录下新建`launch`和`params`目录。在`launch`
-目录下，新建并编辑[go2_cruising.launch.py](./src/tutorial/go2_tutorial_inter/launch/go2_cruising.launch.py)文件。在
-`params`目录下，新建并编辑[go2_cruising_params.yaml](./src/tutorial/go2_tutorial_inter/params/go2_cruising_params.yaml)
+在`launch`目录下，新建并编辑[go2_cruising.launch.py](./src/tutorial/go2_tutorial/launch/go2_cruising.launch.py)文件。在
+`params`目录下，新建并编辑[go2_cruising_params.yaml](./src/tutorial/go2_tutorial/params/go2_cruising_params.yaml)。
 
 ##### 6.2.3.4 编辑配置文件
 
-在[package.xml](./src/tutorial/go2_tutorial_inter/package.xml)中添加如下依赖：
+在[package.xml](./src/tutorial/go2_tutorial/package.xml)中添加如下依赖：
 
 ```xml
 
 <depend>go2_tutorial_inter</depend>
-<exec_depend>ros2launch</exec_depend>
 ```
 
-在[CMakeLists.txt](./src/tutorial/go2_tutorial_inter/CMakeLists.txt)中添加如下依赖：
+在[CMakeLists.txt](./src/tutorial/go2_tutorial/CMakeLists.txt)中添加如下依赖：
 
 ```cmake
-find_package(rclcpp REQUIRED)
+find_package(go2_tutorial_inter REQUIRED)
 add_executable(go2_cruising_server src/go2_cruising_server.cpp)
 add_executable(go2_cruising_client src/go2_cruising_client.cpp)
 target_include_directories(go2_cruising_server PUBLIC
@@ -2501,14 +2574,21 @@ target_compile_features(go2_cruising_client PUBLIC c_std_99 cxx_std_17)
 ament_target_dependencies(
         go2_cruising_server
         "rclcpp"
+        "unitree_api"
+        "geometry_msgs"
+        "nav_msgs"
+        "go2_tutorial_inter"
 )
 ament_target_dependencies(
         go2_cruising_client
         "rclcpp"
+        "unitree_api"
+        "geometry_msgs"
+        "nav_msgs"
+        "go2_tutorial_inter"
 )
-install(TARGETS go2_cruising_server go2_cruising_client
+install(TARGETS go2_ctrl go2_state go2_cruising_server go2_cruising_client
         DESTINATION lib/${PROJECT_NAME})
-install(DIRECTORY launch params DESTINATION share/${PROJECT_NAME})
 ```
 
 ##### 6.2.3.5 编译并执行

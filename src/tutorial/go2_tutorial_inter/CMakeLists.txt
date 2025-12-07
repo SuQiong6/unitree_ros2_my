@@ -7,34 +7,12 @@ endif ()
 
 # find dependencies
 find_package(ament_cmake REQUIRED)
-find_package(rclcpp REQUIRED)
 find_package(rosidl_default_generators REQUIRED)
 find_package(geometry_msgs REQUIRED)
 rosidl_generate_interfaces(${PROJECT_NAME}
         "srv/Cruising.srv"
         DEPENDENCIES geometry_msgs
 )
-add_executable(go2_cruising_server src/go2_cruising_server.cpp)
-add_executable(go2_cruising_client src/go2_cruising_client.cpp)
-target_include_directories(go2_cruising_server PUBLIC
-        $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include>
-        $<INSTALL_INTERFACE:include>)
-target_include_directories(go2_cruising_client PUBLIC
-        $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include>
-        $<INSTALL_INTERFACE:include>)
-target_compile_features(go2_cruising_server PUBLIC c_std_99 cxx_std_17)
-target_compile_features(go2_cruising_client PUBLIC c_std_99 cxx_std_17)
-ament_target_dependencies(
-        go2_cruising_server
-        "rclcpp"
-)
-ament_target_dependencies(
-        go2_cruising_client
-        "rclcpp"
-)
-install(TARGETS go2_cruising_server go2_cruising_client
-        DESTINATION lib/${PROJECT_NAME})
-install(DIRECTORY launch params DESTINATION share/${PROJECT_NAME})
 
 # uncomment the following section in order to fill in
 # further dependencies manually.

@@ -12,6 +12,7 @@
     <depend>rclcpp</depend>
     <depend>unitree_api</depend>
     <depend>nav_masgs</depend>
+    <depend>go2_tutorial_inter</depend>
     <exec_depend>ros2launch</exec_depend>
 
     <test_depend>ament_lint_auto</test_depend>
