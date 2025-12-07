@@ -159,6 +159,10 @@
             - [6.2.2.4 测试](#6224-测试)
         - [6.2.3 C++巡航启停案例实现](#623-c巡航启停案例实现)
             - [6.2.3.1 服务端节点实现](#6231-服务端节点实现)
+            - [6.2.3.2 客户端节点实现](#6232-客户端节点实现)
+            - [6.2.3.3 编写launch和params文件](#6233-编写launch和params文件)
+            - [6.2.3.4 编辑配置文件](#6234-编辑配置文件)
+            - [6.2.3.5 编译并执行](#6235-编译并执行)
 
 ## 第一章 Go2 Pro破解开启权限
 
@@ -2457,4 +2461,85 @@ geometry_msgs/Point point
 ##### 6.2.3.1 服务端节点实现
 
 在功能包`go2_tutorial_inter`的`src`
-目录下，新建并编辑C++文件[go2_cruising_service.cpp](./src/tutorial/go2_tutorial_inter/src/go2_cruising_service.cpp)
+目录下，新建并编辑C++文件[go2_cruising_server.cpp](./src/tutorial/go2_tutorial_inter/src/go2_cruising_server.cpp)
+
+##### 6.2.3.2 客户端节点实现
+
+在功能包`go2_tutorial_inter`的`src`
+目录下，新建并编辑C++文件[go2_cruising_client.cpp](./src/tutorial/go2_tutorial_inter/src/go2_cruising_client.cpp)
+
+##### 6.2.3.3 编写launch和params文件
+
+在功能包`go2_tutorial_inter`目录下新建`launch`和`params`目录。在`launch`
+目录下，新建并编辑[go2_cruising.launch.py](./src/tutorial/go2_tutorial_inter/launch/go2_cruising.launch.py)文件。在
+`params`目录下，新建并编辑[go2_cruising_params.yaml](./src/tutorial/go2_tutorial_inter/params/go2_cruising_params.yaml)
+
+##### 6.2.3.4 编辑配置文件
+
+在[package.xml](./src/tutorial/go2_tutorial_inter/package.xml)中添加如下依赖：
+
+```xml
+
+<depend>go2_tutorial_inter</depend>
+<exec_depend>ros2launch</exec_depend>
+```
+
+在[CMakeLists.txt](./src/tutorial/go2_tutorial_inter/CMakeLists.txt)中添加如下依赖：
+
+```cmake
+find_package(rclcpp REQUIRED)
+add_executable(go2_cruising_server src/go2_cruising_server.cpp)
+add_executable(go2_cruising_client src/go2_cruising_client.cpp)
+target_include_directories(go2_cruising_server PUBLIC
+        $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include>
+        $<INSTALL_INTERFACE:include>)
+target_include_directories(go2_cruising_client PUBLIC
+        $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include>
+        $<INSTALL_INTERFACE:include>)
+target_compile_features(go2_cruising_server PUBLIC c_std_99 cxx_std_17)
+target_compile_features(go2_cruising_client PUBLIC c_std_99 cxx_std_17)
+ament_target_dependencies(
+        go2_cruising_server
+        "rclcpp"
+)
+ament_target_dependencies(
+        go2_cruising_client
+        "rclcpp"
+)
+install(TARGETS go2_cruising_server go2_cruising_client
+        DESTINATION lib/${PROJECT_NAME})
+install(DIRECTORY launch params DESTINATION share/${PROJECT_NAME})
+```
+
+##### 6.2.3.5 编译并执行
+
+终端中进入工作空间，编译功能包：
+
+```bash
+colcon build --packages-select go2_tutorial_inter
+```
+
+执行功能包：
+
+```bash
+source ./install/setup.bash
+ros2 launch go2_tutorial_inter go2_cruising.launch.py
+```
+
+指令执行后，Go2驱动启动，且巡航服务就绪。
+
+在另一个终端中，执行如下指令测试客户端功能：
+
+```bash
+source ./install/setup.bash
+ros2 run go2_tutorial_inter go2_cruising_client 1
+```
+
+Go2开始巡航，并返回启动巡航时的坐标信息。执行如下指令停止巡航：
+
+```bash
+source ./install/setup.bash
+ros2 run go2_tutorial_inter go2_cruising_client 0
+```
+
+Go2停止巡航，并返回停止巡航时的坐标信息。
