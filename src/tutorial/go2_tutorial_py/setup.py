@@ -28,7 +28,9 @@ setup(
     entry_points={
         'console_scripts': [
             'go2_ctrl_py = go2_tutorial_py.go2_ctrl_py:main',
-            'go2_state_py = go2_tutorial_py.go2_state_py:main'
+            'go2_state_py = go2_tutorial_py.go2_state_py:main',
+            'go2_cruising_server_py = go2_tutorial_py.go2_cruising_server_py:main',
+            'go2_cruising_client_py = go2_tutorial_py.go2_cruising_client_py:main',
         ],
     },
 )

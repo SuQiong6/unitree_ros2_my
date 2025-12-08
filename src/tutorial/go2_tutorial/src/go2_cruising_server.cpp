@@ -42,7 +42,7 @@ public:
             {
                 return;
             }
-            RCLCPP_INFO(this->get_logger(), "Server connecting...");
+            RCLCPP_INFO(this->get_logger(), "Parameter Server connecting...");
         }
         RCLCPP_INFO(this->get_logger(), "Successfully connected to parameter server!");
     }
@@ -59,7 +59,7 @@ private:
         // 1. 处理请求
         auto flag = request->flag;
         // 向参数服务端节点go2_ctrl注入参数，如果为0，则停止巡航，否则开始巡航
-        int32_t api_id;
+        int32_t api_id = ROBOT_SPORT_API_ID_STOPMOVE;
         if (flag != 0)
         {
             RCLCPP_INFO(this->get_logger(), "Start Cruising...");

@@ -22,7 +22,7 @@ public:
     Go2CruisingClient() : Node("go2_cruising_client")
     {
         RCLCPP_INFO(this->get_logger(), "Go2 Cruising Client node started!");
-        this->cru_client_ = this->create_client<go2_tutorial_inter::srv::Cruising>("/cruising");
+        this->cru_client_ = this->create_client<go2_tutorial_inter::srv::Cruising>("cruising");
     }
 
     // 连接服务端
@@ -32,10 +32,10 @@ public:
         {
             if (!rclcpp::ok())
             {
+                RCLCPP_ERROR(this->get_logger(), "Connecting to server filed!");
                 return false;
             }
             RCLCPP_INFO(this->get_logger(), "Connecting to server...");
-            return false;
         }
         RCLCPP_INFO(this->get_logger(), "Successfully connected to server!");
         return true;
@@ -73,14 +73,15 @@ bool isInteger(const std::string& s)
 
 int main(const int argc, const char** argv)
 {
+    // 判读数据是否合法
     if (argc != 2)
     {
-        RCLCPP_INFO(rclcpp::get_logger("rclcpp"), "Please provide one integer type flag data!");
+        RCLCPP_ERROR(rclcpp::get_logger("rclcpp"), "Please provide one integer type flag data!");
         return 1;
     }
     if (!isInteger(argv[1]))
     {
-        RCLCPP_INFO(rclcpp::get_logger("rclcpp"), "Please provide one integer type flag data!");
+        RCLCPP_ERROR(rclcpp::get_logger("rclcpp"), "Please provide one integer type flag data!");
         return 1;
     }
     // 初始化ROS2客户端节点
@@ -104,7 +105,7 @@ int main(const int argc, const char** argv)
     }
     else
     {
-        RCLCPP_INFO(rclcpp::get_logger("rclcpp"), "Response failed!");
+        RCLCPP_ERROR(rclcpp::get_logger("rclcpp"), "Response failed!");
     }
     // 释放资源
     rclcpp::shutdown();

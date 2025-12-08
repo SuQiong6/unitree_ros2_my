@@ -165,6 +165,10 @@
             - [6.2.3.5 编译并执行](#6235-编译并执行)
         - [6.2.4 Python巡航启停案例实现](#624-python巡航启停案例实现)
             - [6.2.4.1 服务端节点实现](#6241-服务端节点实现)
+            - [6.2.4.2 客户端节点实现](#6242-客户端节点实现)
+            - [6.2.4.3 编写launch和params文件](#6243-编写launch和params文件)
+            - [6.2.4.4 编辑配置文件](#6244-编辑配置文件)
+            - [6.2.4.5 编译并执行](#6245-编译并执行)
 
 ## 第一章 Go2 Pro破解开启权限
 
@@ -2677,3 +2681,74 @@ from go2_tutorial_inter.srv import Cruising
 ```
 
 ##### 6.2.4.1 服务端节点实现
+
+在功能包`go2_tutorial_py`的`go2_tutorial_py`
+目录下，新建并编辑[go2_cruising_server_py.py](./src/tutorial/go2_tutorial_py/go2_tutorial_py/go2_cruising_server_py.py)
+文件。
+
+其中参数客户端的创建与C++略有不同：
+
+```python
+self.param_client_ = self.create_client(SetParameters, "/go2_ctrl_py/set_parameters")
+```
+
+使用`SetParameters`服务类型创建参数客户端，并指定参数服务名称`/go2_ctrl_py/set_parameters`。参数服务名称的格式为
+`<节点名称>/<服务名称>`。ROS2节点在创建后，会自动创建该节点下的参数服务，类型如下所示：
+
+<a id="node_parameters_service_table"></a>
+
+|                  服务名                   |           类型            |
+|:--------------------------------------:|:-----------------------:|
+|      `/node_name/get_parameters`       |      GetParameters      |
+|      `/node_name/set_parameters`       |      SetParameters      |
+|    `/node_name/describe_parameters`    |   DescribeParameters    |
+|    `/node_name/get_parameter_types`    |    GetParameterTypes    |
+| `/node_name/set_parameters_atomically` | SetParametersAtomically |
+
+##### 6.2.4.2 客户端节点实现
+
+在功能包`go2_tutorial_py`的`go2_tutorial_py`
+目录下，新建并编辑[go2_cruising_client_py.py](./src/tutorial/go2_tutorial_py/go2_tutorial_py/go2_cruising_client_py.py)
+文件。
+
+同C++实现[6.2.3.2 客户端节点实现](#6232-客户端节点实现)。
+
+##### 6.2.4.3 编写launch和params文件
+
+在`launch`目录下，新建并编辑[go2_cruising_py.launch.py](./src/tutorial/go2_tutorial_py/launch/go2_cruising_py.launch.py)
+文件。在`params`
+目录下，新建并编辑[go2_cruising_py_params.yaml](./src/tutorial/go2_tutorial_py/params/go2_cruising_py_params.yaml)。
+
+实现同C++[6.2.3.3 编写launch和params文件](#6233-编写launch和params文件)。
+
+##### 6.2.4.4 编辑配置文件
+
+在[package.xml](./src/tutorial/go2_tutorial_py/package.xml)中添加如下依赖：
+
+```xml
+
+<depend>geometry_msgs</depend>
+<depend>go2_tutorial_inter</depend>
+```
+
+在[setup.py](./src/tutorial/go2_tutorial_py/setup.py)中添加如下依赖：
+
+```python
+data_files = [
+    ...,
+    ('share/' + package_name + '/launch', glob('launch/*.launch.py')),
+    ('share/' + package_name + '/params', glob('params/*params.yaml'))
+],
+
+entry_points = {
+    'console_scripts': [
+        ...,
+        'go2_cruising_server_py = go2_tutorial_py.go2_cruising_server_py:main',
+        'go2_cruising_client_py = go2_tutorial_py.go2_cruising_client_py:main',
+    ],
+},
+```
+
+##### 6.2.4.5 编译并执行
+
+编译和执行同C++实现[6.2.3.5 编译并执行](#6235-编译并执行)。

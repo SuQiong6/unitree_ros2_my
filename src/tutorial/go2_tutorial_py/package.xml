@@ -11,6 +11,7 @@
     <depend>unitree_go</depend>
     <depend>unitree_api</depend>
     <depend>nav_msgs</depend>
+    <depend>geometry_msgs</depend>
     <depend>go2_tutorial_inter</depend>
     <exec_depend>ros2launch</exec_depend>
 
