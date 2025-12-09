@@ -18,6 +18,10 @@ def generate_launch_description():
         package="joy",
         executable="joy_node",
     )
+    go2_twist_node = Node(
+        package="go2_twist_bridge",
+        executable="go2_twist_bridge"
+    )
     go2_dualsense_node = Node(
         package="go2_dualsense",
         executable="control_feedback"
@@ -25,5 +29,6 @@ def generate_launch_description():
     return LaunchDescription([
         go2_driver,
         joy_node,
+        go2_twist_node,
         go2_dualsense_node
     ])

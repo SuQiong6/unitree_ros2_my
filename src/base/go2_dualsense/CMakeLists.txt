@@ -11,6 +11,7 @@ find_package(rclcpp REQUIRED)
 find_package(unitree_go REQUIRED)
 find_package(sensor_msgs REQUIRED)
 find_package(unitree_api REQUIRED)
+find_package(geometry_msgs REQUIRED)
 
 add_executable(control_feedback src/control_feedback.cpp)
 target_include_directories(control_feedback PUBLIC
@@ -23,6 +24,7 @@ ament_target_dependencies(
         "unitree_go"
         "sensor_msgs"
         "unitree_api"
+        "geometry_msgs"
 )
 
 install(TARGETS control_feedback
