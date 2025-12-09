@@ -1,13 +1,11 @@
 #include "rclcpp/rclcpp.hpp"
 #include "sensor_msgs/msg/joy.hpp"
 #include "dualsense_go2_joy.hpp"
-// #include "sport_model.hpp"
 #include "unitree_api/msg/request.hpp"
 #include "geometry_msgs/msg/twist.hpp"
 #include "nlohmann/json.hpp"
+#include "sport_model.hpp"
 #include <cmath>
-
-#include "../../../tutorial/go2_tutorial/include/sport_model.hpp"
 
 
 using namespace std::placeholders;
@@ -25,7 +23,6 @@ public:
         this->joy_sub_ = this->create_subscription<sensor_msgs::msg::Joy>(
             "/joy", 10, std::bind(&ControlFeedback::joy_callback, this, _1));
         this->twist_pub_ = this->create_publisher<geometry_msgs::msg::Twist>("cmd_vel", 10);
-        //this->req_pub_ = this->create_publisher<unitree_api::msg::Request>("/api/sport_lease/request", 10);
         this->sport_pub_ = this->create_publisher<unitree_api::msg::Request>("/api/sport/request", 10);
     }
 
@@ -72,15 +69,6 @@ private:
         {
             return;
         }
-        // 租约请求
-        // if (lease)
-        // {
-        // unitree_api::msg::Request request;
-        // request.header.lease.id = 0;
-        // this->req_pub_->publish(request);
-        // RCLCPP_INFO(this->get_logger(), "Send Lease Request!");
-        //   lease = false;
-        // }
         // 创建发布消息
         geometry_msgs::msg::Twist twist_requset;
         // 设置速度

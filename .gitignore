@@ -19,6 +19,8 @@
 /src/base/go2_driver_py/test/
 /src/base/go2_avoid/cmake-build-debug/
 /src/base/go2_dualsense/cmake-build-debug/
+/src/base/go2_dualsense_feedback/test/
+/src/base/go2_dualsense_feedback/resource/
 /src/tutorial/go2_tutorial/cmake-build-debug/
 /src/tutorial/go2_tutorial_py/resource/
 /src/tutorial/go2_tutorial_py/test/

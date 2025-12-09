@@ -29,7 +29,7 @@ ament_target_dependencies(
 
 install(TARGETS control_feedback
         DESTINATION lib/${PROJECT_NAME})
-install(DIRECTORY launch DESTINATION share/${PROJECT_NAME}/)
+install(DIRECTORY launch params DESTINATION share/${PROJECT_NAME}/)
 
 if (BUILD_TESTING)
     find_package(ament_lint_auto REQUIRED)
