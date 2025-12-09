@@ -35,10 +35,9 @@ class FootFeedback(Node):
         # 滤波初始化标志
         self.filter_initilized = False
         # 低通滤波参数
-        self.dt = 1.0 / self.timer_freq  # 时间间隔
-        fc = 2.0  # 截止频率
+        dt = 1.0 / self.timer_freq  # 时间间隔
         tau = 1.0 / (2.0 * math.pi * self.cutoff_freq)  # 时间常数
-        self.alpha = self.dt / (tau + self.dt)  # 滤波系数
+        self.alpha = dt / (tau + dt)  # 滤波系数
         self.get_logger().info(f"Low-pass alpha = {self.alpha:.3f}")
 
     def state_callback(self, state: LowState) -> None:
@@ -59,10 +58,8 @@ class FootFeedback(Node):
             return None
         # 低通滤波
         for i in range(len(self.raw_foot_force)):
-            x = self.raw_foot_force[i]
-            y_prev = self.filter_foot_force[i]
-            y = y_prev + self.alpha * (x - y_prev)
-            self.filter_foot_force[i] = y
+            self.filter_foot_force[i] = self.filter_foot_force[i] + self.alpha * (
+                    self.raw_foot_force[i] - self.filter_foot_force[i])
 
         # Dualsense扳机反馈力映射
         front_left_force = self.filter_foot_force[0]
@@ -90,19 +87,40 @@ class FootFeedback(Node):
 
 
 def main():
-    # dualsense驱动初始化
-    dualsense = pydualsense()
-    dualsense.init()
-    # 设置自适应板机模式
-    dualsense.triggerL.setMode(TriggerModes.Rigid)
-    dualsense.triggerR.setMode(TriggerModes.Rigid)
-    # ROS2节点启动
-    rclpy.init()
-    rclpy.spin(FootFeedback(dualsense))
-    rclpy.shutdown()
-    # 关闭自适应板机
-    dualsense.triggerL.setMode(TriggerModes.Off)
-    dualsense.triggerR.setMode(TriggerModes.Off)
+    dualsense = None
+    node = None
+    try:
+        # dualsense驱动初始化
+        dualsense = pydualsense()
+        dualsense.init()
+        # 设置自适应板机模式
+        dualsense.triggerL.setMode(TriggerModes.Rigid)
+        dualsense.triggerR.setMode(TriggerModes.Rigid)
+        # ROS2节点启动
+        rclpy.init()
+        node = FootFeedback(dualsense)
+        rclpy.spin(node)
+    except KeyboardInterrupt:
+        # 手动 Ctrl+C，正常退出，不用报错
+        pass
+    finally:
+        # 1. 停止自适应扳机，避免手柄卡住在某种模式
+        if dualsense is not None:
+            try:
+                dualsense.triggerL.setMode(TriggerModes.Off)
+                dualsense.triggerR.setMode(TriggerModes.Off)
+            except Exception as e:
+                print(f"[WARN] Clear DualSense error: {e}")
+        if node is not None:
+            try:
+                node.destroy_node()
+            except Exception as e:
+                print(f"[WARN] Destroy foot_feedback node error: {e}")
+        # 2. 关闭ROS2节点
+        try:
+            rclpy.shutdown()
+        except Exception as e:
+            print(f"[WARN] rclpy.shutdown error: {e}")
 
 
 if __name__ == '__main__':

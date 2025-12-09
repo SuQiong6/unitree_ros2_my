@@ -7,8 +7,8 @@
 #include "sport_model.hpp"
 #include <cmath>
 
-
 using namespace std::placeholders;
+using namespace std::chrono_literals;
 
 class ControlFeedback : public rclcpp::Node
 {
@@ -18,23 +18,40 @@ public:
         RCLCPP_INFO(this->get_logger(), "Dualsense-Go2 Controller Node Start!");
         this->declare_parameter("max_linear_speed", 0.7);
         this->declare_parameter("max_angular_speed", 1.7);
+        this->declare_parameter("cutoff_freq", 2.0);
         this->max_linear_speed_ = this->get_parameter("max_linear_speed").as_double();
         this->max_angular_speed_ = this->get_parameter("max_angular_speed").as_double();
+        this->cutoff_freq_ = this->get_parameter("cutoff_freq").as_double();
         this->joy_sub_ = this->create_subscription<sensor_msgs::msg::Joy>(
             "/joy", 10, std::bind(&ControlFeedback::joy_callback, this, _1));
         this->twist_pub_ = this->create_publisher<geometry_msgs::msg::Twist>("cmd_vel", 10);
         this->sport_pub_ = this->create_publisher<unitree_api::msg::Request>("/api/sport/request", 10);
+        this->timer_=this->create_wall_timer(100ms, std::bind(&ControlFeedback::on_timer, this));
+        this->raw_axes.fill(0.0f);
+        this->filter_axes.fill(0.0f);
+        this->buttons.fill(0);
+        this->filiter_initialized = false;
+        double dt = 1 / 10;
+        double fc = 2.0;
+        double pi = 3.14159265358979323846;
+        double tau = 1.0 / (2.0 * pi * this->cutoff_freq_);
+        this->alpha_ = dt / (tau + dt);
+        RCLCPP_INFO(this->get_logger(), "Low-pass alpha = %.4f", this->alpha_);
     }
 
 private:
     rclcpp::Subscription<sensor_msgs::msg::Joy>::SharedPtr joy_sub_;
     rclcpp::Publisher<geometry_msgs::msg::Twist>::SharedPtr twist_pub_;
     rclcpp::Publisher<unitree_api::msg::Request>::SharedPtr sport_pub_;
+    rclcpp::TimerBase::SharedPtr timer_;
     float max_linear_speed_ = 0.7;
     float max_angular_speed_ = 1.7;
-
-    bool lease = true;
-
+    std::array<float, 6> raw_axes;
+    std::array<float, 6> filter_axes;
+    std::array<int32_t ,17> buttons;
+    bool filiter_initialized;
+    double cutoff_freq_;
+    double alpha_;
 
     template <typename T, size_t N>
     bool isAllZero(const std::array<T, N>& arr)
@@ -45,36 +62,51 @@ private:
 
     void joy_callback(const sensor_msgs::msg::Joy::SharedPtr joy)
     {
-        std::array<float, 6> axes;
-        std::array<int32_t, 17> buttons;
-        axes.fill(0.0f);
-        buttons.fill(0);
+        // std::array<float, 6> axes;
+        // std::array<int32_t, 17> buttons;
+        // axes.fill(0.0f);
+        // buttons.fill(0);
         // 设置死区
         for (int32_t i = 0; i < 6; i++)
         {
-            if (std::abs(joy->axes[i]) > 0.03)
+            if (std::abs(joy->axes[i]) > 0.02)
             {
-                axes[i] = joy->axes[i];
+                this->raw_axes[i] = joy->axes[i];
             }
         }
         // 按键赋值
         for (int32_t i = 0; i < 17; i++)
         {
-            buttons[i] = joy->buttons[i];
+            this->buttons[i] = joy->buttons[i];
         }
+        // 初始化滤波值，防止初始时刻跳变过大
+        if (!filiter_initialized)
+        {
+            this->filter_axes = this->raw_axes;
+            this->filiter_initialized = true;
+        }
+        return;
+    }
+    void on_timer()
+    {
         // 判断是否全为零
-        bool axes_all_zero = isAllZero(axes);
-        bool buttons_all_zero = isAllZero(buttons);
+        bool axes_all_zero = this->isAllZero(this->axes);
+        bool buttons_all_zero = this->isAllZero(this->buttons);
         if (axes_all_zero && buttons_all_zero)
         {
             return;
         }
+        // 低通滤波
+        for (int i = 0; i < 6; i++)
+        {
+            this->filter_axes[i] = this->filter_axes[i] + this->alpha_ * (this->raw_axes[i] - this->filter_axes[i]);
+        }
         // 创建发布消息
         geometry_msgs::msg::Twist twist_requset;
         // 设置速度
-        twist_requset.linear.x = axes[DS_JOY_ID_LY] * this->max_linear_speed_;
-        twist_requset.linear.y = axes[DS_JOY_ID_LX] * this->max_linear_speed_;
-        twist_requset.angular.z = axes[DS_JOY_ID_RX] * this->max_angular_speed_;
+        twist_requset.linear.x = this->filter_axes[DS_JOY_ID_LY] * this->max_linear_speed_;
+        twist_requset.linear.y = this->filter_axes[DS_JOY_ID_LX] * this->max_linear_speed_;
+        twist_requset.angular.z = this->filter_axes[DS_JOY_ID_RX] * this->max_angular_speed_;
         RCLCPP_INFO(this->get_logger(), "Vx: %.2f, Vy: %.2f, Yaw: %.2f", twist_requset.linear.x, twist_requset.linear.y,
                     twist_requset.angular.z);
         // 设置位姿
@@ -101,31 +133,33 @@ private:
             return;
         }
         // 线性扳机转触发扳机
-        if (std::abs(axes[DS_JOY_ID_L2]) > 0.03)
+        double L2 = 0;
+        double R2 = 0;
+        if (std::abs(this->filter_axes[DS_JOY_ID_L2]) > 0.02)
         {
-            axes[DS_JOY_ID_L2] = 1.0;
+            L2 = 1.0;
         }
-        if (std::abs(axes[DS_JOY_ID_R2]) > 0.03)
+        if (std::abs(this->filter_axes[DS_JOY_ID_R2]) > 0.02)
         {
-            axes[DS_JOY_ID_R2] = 1.0;
+            R2 = 1.0;
         }
         unitree_api::msg::Request api_request;
         // 阻尼模式
-        if (axes[DS_JOY_ID_L2] && buttons[DS_JOY_ID_SQUARE])
+        if (L2 && this->buttons[DS_JOY_ID_SQUARE])
         {
             api_request.header.identity.api_id = ROBOT_SPORT_API_ID_DAMP;
             this->sport_pub_->publish(api_request);
             return;
         }
         // 停止运动
-        if (axes[DS_JOY_ID_L2] && buttons[DS_JOY_ID_CROSS])
+        if (L2 && this->buttons[DS_JOY_ID_CROSS])
         {
             api_request.header.identity.api_id = ROBOT_SPORT_API_ID_STOPMOVE;
             this->sport_pub_->publish(api_request);
             return;
         }
         // 跑步模式
-        if (axes[DS_JOY_ID_L2] && buttons[DS_JOY_ID_OPTION])
+        if (L2 && this->buttons[DS_JOY_ID_OPTION])
         {
             api_request.header.identity.api_id = ROBOT_SPORT_API_ID_SWITCHGAIT;
             nlohmann::json js;
@@ -135,7 +169,7 @@ private:
             return;
         }
         // 正向爬楼
-        if (buttons[DS_JOY_ID_RIGHT] && buttons[DS_JOY_ID_OPTION])
+        if (this->buttons[DS_JOY_ID_RIGHT] && this->buttons[DS_JOY_ID_OPTION])
         {
             api_request.header.identity.api_id = ROBOT_SPORT_API_ID_SWITCHGAIT;
             nlohmann::json js;
@@ -145,7 +179,7 @@ private:
             return;
         }
         // 逆向爬楼
-        if (buttons[DS_JOY_ID_LEFT] && buttons[DS_JOY_ID_OPTION])
+        if (this->buttons[DS_JOY_ID_LEFT] && this->buttons[DS_JOY_ID_OPTION])
         {
             api_request.header.identity.api_id = ROBOT_SPORT_API_ID_SWITCHGAIT;
             nlohmann::json js;
@@ -155,21 +189,21 @@ private:
             return;
         }
         // 摔倒后恢复站立
-        if (axes[DS_JOY_ID_L2] && buttons[DS_JOY_ID_SQUARE])
+        if (L2 && this->buttons[DS_JOY_ID_SQUARE])
         {
             api_request.header.identity.api_id = ROBOT_SPORT_API_ID_RECOVERYSTAND;
             this->sport_pub_->publish(api_request);
             return;
         }
         // 伸懒腰
-        if (axes[DS_JOY_ID_R2] && buttons[DS_JOY_ID_CROSS])
+        if (R2 && this->buttons[DS_JOY_ID_CROSS])
         {
             api_request.header.identity.api_id = ROBOT_SPORT_API_ID_STRETCH;
             this->sport_pub_->publish(api_request);
             return;
         }
         // 打招呼
-        if (axes[DS_JOY_ID_R2] && buttons[DS_JOY_ID_CIRCLE])
+        if (R2 && this->buttons[DS_JOY_ID_CIRCLE])
         {
             api_request.header.identity.api_id = ROBOT_SPORT_API_ID_HELLO;
             this->sport_pub_->publish(api_request);
