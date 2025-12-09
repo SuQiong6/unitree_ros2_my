@@ -49,36 +49,4 @@ const int32_t DS_JOY_ID_PAD = 15;
 
 const int32_t DS_JOY_ID_MICROPHONE = 16;
 
-const int32_t GO2_JOY_ID_L1 = 2;
-
-const int32_t GO2_JOY_ID_L2 = 32;
-
-const int32_t GO2_JOY_ID_R1 = 1;
-
-const int32_t GO2_JOY_ID_R2 = 16;
-
-const int32_t GO2_JOY_ID_UP = 4096;
-
-const int32_t GO2_JOY_ID_DOWN = 16384;
-
-const int32_t GO2_JOY_ID_LEFT = 32768;
-
-const int32_t GO2_JOY_ID_RIGHT = 8192;
-
-const int32_t GO2_JOY_ID_X = 1042;
-
-const int32_t GO2_JOY_ID_Y = 2048;
-
-const int32_t GO2_JOY_ID_A = 256;
-
-const int32_t GO2_JOY_ID_B = 512;
-
-const int32_t GO2_JOY_ID_SELECT = 8;
-
-const int32_t GO2_JOY_ID_F1 = 64;
-
-const int32_t GO2_JOY_ID_F3 = 128;
-
-const int32_t GO2_JOY_ID_START = 4;
-
 #endif
