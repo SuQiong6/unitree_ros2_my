@@ -10,6 +10,7 @@ find_package(ament_cmake REQUIRED)
 find_package(rclcpp REQUIRED)
 find_package(rclcpp_action REQUIRED)
 find_package(unitree_api REQUIRED)
+find_package(unitree_go REQUIRED)
 find_package(nav_msgs REQUIRED)
 find_package(go2_tutorial_inter REQUIRED)
 
@@ -72,6 +73,8 @@ ament_target_dependencies(
         "geometry_msgs"
         "go2_tutorial_inter"
         "rclcpp_action"
+        "unitree_go"
+        "unitree_api"
 )
 ament_target_dependencies(
         go2_nav_client
@@ -80,6 +83,8 @@ ament_target_dependencies(
         "geometry_msgs"
         "go2_tutorial_inter"
         "rclcpp_action"
+        "unitree_go"
+        "unitree_api"
 )
 
 

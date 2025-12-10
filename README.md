@@ -652,7 +652,7 @@ rclcpp::spin(std::make_shared<HelloWorld>());
 
 用于加载节点对象并启动事件循环，其中：
 
-- 'std::make_shared'：创建一个新的 ROS2 节点对象，类型为`HelloWorld`。
+- 'std::make_shared'：创建一个`HelloWorld`对象的智能指针实例，也就是创建节点对象的同时分配内存并返回一个指向该对象的智能指针。在后面括号内传入类构造函数参数(如果有的话)；
 - 'rclcpp::spin()'：启动 ROS2 节点的事件循环，开始处理回调函数和消息传递。
 
 <a id="spin_types"></a>
@@ -2738,11 +2738,50 @@ ros2 interface show go2_tutorial_inter/action/Nav
 
 在功能包`go2_tutorial`的`src`目录下，新建并编辑 C++ 文件[go2_nav_server.cpp](./src/tutorial/go2_tutorial/src/go2_nav_server.cpp)。
 
+创建动作服务器如下所示：
+
+```c++
+rclcpp_action::Server<go2_tutorial_inter::action::Nav>::SharedPtr action_server_;
+...
+this->action_server_ = rclcpp_action::create_server<go2_tutorial_inter::action::Nav>(
+    this,
+    "/nav",
+    std::bind(&Go2NavServer::goal_cb, this, _1, _2),
+    std::bind(&Go2NavServer::cancle_ab, this, _1),
+    std::bind(&Go2NavServer::accept_cb, this, _1));
+```
+
+其中：
+
+- `goal_cb`为`GoalCallback`回调函数，用于处理客户端发送的目标请求数据，比如验证数据合法性等；
+- `cancle_ab`为`CancelCallback`回调函数，用于处理客户端取消请求的操作；
+- `accept_cb`为`AcceptedCallback`回调函数，用于处理客户端请求被接受后的操作。
+
+函数原型声明如下所示：
+
+```c++
+GoalResponse goal_cb(const GoalUUID &uuid, std::shared_ptr<const go2_tutorial_inter::action::Nav::Goal> goal);
+
+CancelResponse cancle_ab(std::shared_ptr<ServerGoalHandle<go2_tutorial_inter::action::Nav>> server_goal_handler);
+
+void accept_cb(std::shared_ptr<ServerGoalHandle<go2_tutorial_inter::action::Nav>> server_goal_handler);
+```
+
+注意：由于`current_pos_`为`geometry_msgs::msg::Point`类型，而通过查阅定义可知，`odom->pose.pose.position`的类型也为`geometry_msgs::msg::Point`，因此可以直接赋值，如下所示：
+
+```c++
+this->current_pos_ = odom->pose.pose.position;
+```
+
 ##### 6.3.3.2 客户端节点实现
 
 在功能包`go2_tutorial`的`src`目录下，新建并编辑 C++ 文件[go2_nav_client.cpp](./src/tutorial/go2_tutorial/src/go2_nav_client.cpp)。
 
 ##### 6.3.3.3 编写 launch 和 params 文件
+
+在`launch`目录下，新建并编辑[go2_nav.launch.py](./src/tutorial/go2_tutorial/launch/go2_nav.launch.py)文件。
+
+在`params`目录下，新建并编辑[go2_nav_params.yaml](./src/tutorial/go2_tutorial/params/go2_nav_params.yaml)。
 
 ##### 6.3.3.4 编辑配置文件
 
@@ -2756,6 +2795,7 @@ ros2 interface show go2_tutorial_inter/action/Nav
 
 ```cmake
 find_package(rclcpp_action REQUIRED)
+find_package(unitree_go REQUIRED)
 add_executable(go2_nav_server src/go2_nav_server.cpp)
 add_executable(go2_nav_client src/go2_nav_client.cpp)
 target_include_directories(go2_nav_server PUBLIC
@@ -2770,6 +2810,8 @@ ament_target_dependencies(
         "geometry_msgs"
         "go2_tutorial_inter"
         "rclcpp_action"
+        "unitree_go"
+        "unitree_api"
 )
 ament_target_dependencies(
         go2_nav_client
@@ -2778,6 +2820,8 @@ ament_target_dependencies(
         "geometry_msgs"
         "go2_tutorial_inter"
         "rclcpp_action"
+        "unitree_go"
+        "unitree_api"
 )
 install(TARGETS ... go2_nav_server go2_nav_client
         DESTINATION lib/${PROJECT_NAME})

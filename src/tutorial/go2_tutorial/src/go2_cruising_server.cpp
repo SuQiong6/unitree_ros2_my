@@ -34,12 +34,13 @@ public:
             "odom", 10, std::bind(&Go2CruisingServer::odom_cb, this, _1));
         // 创建远程参数客户端
         this->param_client_ = std::make_shared<rclcpp::AsyncParametersClient>(this, "go2_ctrl");
-        // 参数客户端连接到服务端节点
-        while (!param_client_->wait_for_service(1s))
+        // 参数客户端连接到参数服务端节点
+        while (!this->param_client_->wait_for_service(1s))
         {
             // 防止进入死循环，按Ctrl+C退出
             if (!rclcpp::ok())
             {
+                RCLCPP_ERROR(this->get_logger(), "Interrupted while waiting for the service. Exiting.");
                 return;
             }
             RCLCPP_INFO(this->get_logger(), "Parameter Server connecting...");
