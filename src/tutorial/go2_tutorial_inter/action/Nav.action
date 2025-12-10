@@ -1,0 +1,8 @@
+# Request Goal point
+float32 goal
+---
+# Result point(current position)
+geometry_msgs/Point point
+---
+# Response remaining distance
+float32 distance

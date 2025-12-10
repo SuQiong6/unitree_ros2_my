@@ -58,7 +58,7 @@ private:
     }
 };
 
-int main(const int argc, const char** argv)
+int main(const int argc, const char **argv)
 {
     rclcpp::init(argc, argv);
     rclcpp::spin(std::make_shared<Go2State>());

@@ -129,13 +129,11 @@
       - [6.1.2 C++巡航功能实现](#612-c巡航功能实现)
         - [6.1.2.1 节点实现](#6121-节点实现)
         - [6.1.2.2 编写 launch 文件](#6122-编写-launch-文件)
-        - [6.1.2.3 编译功能包](#6123-编译功能包)
-        - [6.1.2.4 执行功能包](#6124-执行功能包)
+        - [6.1.2.3 编译并执行功能包](#6123-编译并执行功能包)
       - [6.1.3 Python 巡航功能实现](#613-python-巡航功能实现)
         - [6.1.3.1 节点实现](#6131-节点实现)
         - [6.1.3.2 编写 launch 文件](#6132-编写-launch-文件)
-        - [6.1.3.3 编译功能包](#6133-编译功能包)
-        - [6.1.3.4 执行功能包](#6134-执行功能包)
+        - [6.1.3.3 编译并执行功能包](#6133-编译并执行功能包)
       - [6.1.4 Go2 位置获取案例及案例分析](#614-go2-位置获取案例及案例分析)
         - [6.1.4.1 案例简介](#6141-案例简介)
         - [6.1.4.2 案例分析](#6142-案例分析)
@@ -144,12 +142,12 @@
         - [6.1.5.1 节点实现](#6151-节点实现)
         - [6.1.5.2 编写 launch 和 params 文件](#6152-编写-launch-和-params-文件)
         - [6.1.5.3 编辑配置文件](#6153-编辑配置文件)
-        - [6.1.5.4 编译并执行](#6154-编译并执行)
+        - [6.1.5.4 编译并执行功能包](#6154-编译并执行功能包)
       - [6.1.6 Python 位置获取功能实现](#616-python-位置获取功能实现)
         - [6.1.6.1 节点实现](#6161-节点实现)
         - [6.1.6.2 编写 launch 和 params 文件](#6162-编写-launch-和-params-文件)
         - [6.1.6.3 编辑配置文件](#6163-编辑配置文件)
-        - [6.1.6.4 编译并执行](#6164-编译并执行)
+        - [6.1.6.4 编译并执行功能包](#6164-编译并执行功能包)
     - [6.2 Go2 巡航启停](#62-go2-巡航启停)
       - [6.2.1 Go2 巡航启停案例及案例分析](#621-go2-巡航启停案例及案例分析)
         - [6.2.1.1 案例简介](#6211-案例简介)
@@ -159,26 +157,34 @@
       - [6.2.2 服务通信接口定义](#622-服务通信接口定义)
         - [6.2.2.1 创建并编辑.srv 文件](#6221-创建并编辑srv-文件)
         - [6.2.2.2 编辑配置文件](#6222-编辑配置文件)
-        - [6.2.2.3 编译](#6223-编译)
-        - [6.2.2.4 测试](#6224-测试)
+        - [6.2.2.3 编译并测试接口](#6223-编译并测试接口)
       - [6.2.3 C++巡航启停案例实现](#623-c巡航启停案例实现)
         - [6.2.3.1 服务端节点实现](#6231-服务端节点实现)
         - [6.2.3.2 客户端节点实现](#6232-客户端节点实现)
         - [6.2.3.3 编写 launch 和 params 文件](#6233-编写-launch-和-params-文件)
         - [6.2.3.4 编辑配置文件](#6234-编辑配置文件)
-        - [6.2.3.5 编译并执行](#6235-编译并执行)
+        - [6.2.3.5 编译并执行功能包](#6235-编译并执行功能包)
       - [6.2.4 Python 巡航启停案例实现](#624-python-巡航启停案例实现)
         - [6.2.4.1 服务端节点实现](#6241-服务端节点实现)
         - [6.2.4.2 客户端节点实现](#6242-客户端节点实现)
         - [6.2.4.3 编写 launch 和 params 文件](#6243-编写-launch-和-params-文件)
         - [6.2.4.4 编辑配置文件](#6244-编辑配置文件)
-        - [6.2.4.5 编译并执行](#6245-编译并执行)
+        - [6.2.4.5 编译并执行功能包](#6245-编译并执行功能包)
     - [6.3 Go2 导航](#63-go2-导航)
       - [6.3.1 Go2 导航案例及案例分析](#631-go2-导航案例及案例分析)
         - [6.3.1.1 案例简介](#6311-案例简介)
         - [6.3.1.2 案例分析](#6312-案例分析)
         - [6.3.1.3 流程简介](#6313-流程简介)
-        - [6.3.1.4 准备工作](#6314-准备工作)
+      - [6.3.2 动作通信接口定义](#632-动作通信接口定义)
+        - [6.3.2.1 创建并编辑.action 文件](#6321-创建并编辑action-文件)
+        - [6.3.2.2 编辑配置文件](#6322-编辑配置文件)
+        - [6.3.2.3 编译并测试接口](#6323-编译并测试接口)
+      - [6.3.3 C++导航案例实现](#633-c导航案例实现)
+        - [6.3.3.1 服务端节点实现](#6331-服务端节点实现)
+        - [6.3.3.2 客户端节点实现](#6332-客户端节点实现)
+        - [6.3.3.3 编写 launch 和 params 文件](#6333-编写-launch-和-params-文件)
+        - [6.3.3.4 编辑配置文件](#6334-编辑配置文件)
+        - [6.3.3.5 编译并执行功能包](#6335-编译并执行功能包)
 
 ## 第一章 Go2 Pro 破解开启权限
 
@@ -379,7 +385,7 @@ source ~/unitree_ros2/setup.sh
 
 ## 第三章 Go2 开发实例(高层运动控制)
 
-通过 C++及 Python 两种方式在 ROS2 环境下控制 Go2 机器人。
+通过 C++ 及 Python 两种方式在 ROS2 环境下控制 Go2 机器人。
 
 ### 3.1 ROS2 基本概念
 
@@ -422,7 +428,7 @@ rqt
 
 #### 3.2.2 准备
 
-无论是使用 C++还是 Python 编写程序包，都需要依赖于工作空间。打开终端，执行如下指令：
+无论是使用 C++ 还是 Python 编写程序包，都需要依赖于工作空间。打开终端，执行如下指令：
 
 ```bash
 mkdir -p unitree_go2_ws/src # 创建工作空间以及子级目录src，工作空间名称可以自定义
@@ -435,7 +441,7 @@ cd unitree_go2_ws # 进入工作空间
 source ~/Code/unitree_go2_ws/install/setup.bash
 ```
 
-为了方便项目管理，可以在`src`目录下，新建不同的目录，存储不同类型的功能包，比如可以为第一个 C++功能包和第一个 Python 功能包创建一个名为`helloworld`的目录；为基础功能包创建一个名为`base`的目录；为例程相关功能包创建一个名为`tutorial`的目录。
+为了方便项目管理，可以在`src`目录下，新建不同的目录，存储不同类型的功能包，比如可以为第一个 C++ 功能包和第一个 Python 功能包创建一个名为`helloworld`的目录；为基础功能包创建一个名为`base`的目录；为例程相关功能包创建一个名为`tutorial`的目录。
 
 注意，需要在 IDE 中配置`cmake`环境`CMAKE_PREFIX_PATH`，指向工作空间下的`install`目录，例如：
 
@@ -451,7 +457,7 @@ CMAKE_PREFIX_PATH=/home/wizard/Code/unitree_go2_ws/install:/home/wizard/unitree_
 
 #### 3.2.3 流程简介
 
-工作空间创建完毕后，可以在工作空间下的`src/helloworld`目录中编写 C++和 Python 程序，且两种语言的实现流程大致一致，主要包含如下步骤：
+工作空间创建完毕后，可以在工作空间下的`src/helloworld`目录中编写 C++ 和 Python 程序，且两种语言的实现流程大致一致，主要包含如下步骤：
 
 1. 创建功能包；
 2. 编辑源文件；
@@ -515,7 +521,7 @@ uint8[] binary # 请求参数的二进制形式
 
 #### 3.3.1 创建功能包
 
-进入`unitree_go2_ws/src/helloworld`目录，调用指令创建 C++功能包：
+进入`unitree_go2_ws/src/helloworld`目录，调用指令创建 C++ 功能包：
 
 ```bash
 ros2 pkg create go2_helloworld --build-type ament_cmake --dependencies rclcpp unitree_api --node-name hello
@@ -555,7 +561,7 @@ add_executable(hello src/hello.cpp)
 rclcpp::Publisher<消息类型>::SharedPtr 发布者;
 ```
 
-用于创建发布者对象，`消息类型`替换为实际的消息类型。ROS2 C++中对象都是通过智能指针(`SharedPtr`)来管理的。
+用于创建发布者对象，`消息类型`替换为实际的消息类型。ROS2 C++ 中对象都是通过智能指针(`SharedPtr`)来管理的。
 
 ```c++
 发布者 = rclcpp::Node::create_publisher<消息类型>("话题名称", qos);
@@ -701,7 +707,7 @@ ros2 pkg create helloworld_py --build-type ament_python --dependencies rclpy uni
 
 见[hello.py](./src/helloworld/helloworld_py/helloworld_py/hello.py)
 
-与 C++实现类似，但是相比于 C++，Python 实现更加简洁明了，不需要先声明发布者、订阅者等的智能指针对象类型，直接调用`create_publisher`及`create_subscription`等即可创建。其中关键函数如下：
+与 C++ 实现类似，但是相比于 C++，Python 实现更加简洁明了，不需要先声明发布者、订阅者等的智能指针对象类型，直接调用`create_publisher`及`create_subscription`等即可创建。其中关键函数如下：
 
 ```python
 发布者 = Node.create_publisher(消息类型, "话题名称", qos)
@@ -1275,11 +1281,11 @@ Vector3  angular # 角速度
 3. 编译；
 4. 执行。
 
-该功能采用 C++和 Python 分别实现，二者都遵循上述实现流程。
+该功能采用 C++ 和 Python 分别实现，二者都遵循上述实现流程。
 
 ##### 5.2.1.4 准备工作
 
-终端下进入工作空间的`src/base`目录，调用如下指令分别创建 C++功能包和 Python 功能包：
+终端下进入工作空间的`src/base`目录，调用如下指令分别创建 C++ 功能包和 Python 功能包：
 
 ```bash
 ros2 pkg create go2_twist_bridge --build-type ament_cmake --dependencies rclcpp geometry_msgs unitree_api --node-name go2_twist_bridge
@@ -1336,7 +1342,7 @@ ros2 run teleop_twist_keyboard teleop_twist_keyboard
 
 在功能包`go2_twist_bridge_py`的`go2_twist_bridge_py`目录下，新建`sport_model.py`。该文件定义了一些机器人运动所需的协议码，见[sport_model.py](./src/base/go2_twist_bridge_py/go2_twist_bridge_py/sport_model.py)。
 
-Python 功能实现和使用方法与 C++实现类似，见[go2_twist_bridge_py.py](./src/base/go2_twist_bridge_py/go2_twist_bridge_py/go2_twist_bridge_py.py)
+Python 功能实现和使用方法与 C++ 实现类似，见[go2_twist_bridge_py.py](./src/base/go2_twist_bridge_py/go2_twist_bridge_py/go2_twist_bridge_py.py)
 
 ### 5.3 机器人模型可视化
 
@@ -1390,7 +1396,6 @@ ros2 run tf2_ros static_transform_publisher --frame-id radar --child-frame-id ut
 编辑`package.xml`配置文件，添加如下依赖(`exec_depend`标签表示运行时依赖)：
 
 ```xml
-
 <exec_depend>rviz2</exec_depend>
 <exec_depend>ros2launch</exec_depend>
 <exec_depend>xacro</exec_depend>
@@ -1535,11 +1540,11 @@ Unitree Go2 驱动包相关功能实现策略如下：
 4. 编译；
 5. 执行。
 
-该功能将采用 C++与 Python 分别实现，二者都遵循上述实现流程。
+该功能将采用 C++ 与 Python 分别实现，二者都遵循上述实现流程。
 
 ##### 5.4.1.4 准备工作
 
-在终端中进入工作空间的`src/base`目录，调用如下指令分别创建 C++功能包和 Python 功能包：
+在终端中进入工作空间的`src/base`目录，调用如下指令分别创建 C++ 功能包和 Python 功能包：
 
 ```bash
 ros2 pkg create go2_driver --build-type ament_cmake --dependencies rclcpp unitree_go sensor_msgs tf2 tf2_ros geometry_msgs nav_msgs --node-name driver
@@ -1695,7 +1700,6 @@ Go2 机器人[go2_description.urdf](./src/base/go2_description/urdf/go2_descript
 比如`FL_hip_joint`关节定义：
 
 ```xml
-
 <joint
         name="FL_hip_joint"
         type="revolute">
@@ -1737,7 +1741,6 @@ install(DIRECTORY launch params rviz DESTINATION share/${PROJECT_NAME}/)
 在功能包`go2_driver`目录下，编辑[package.xml](./src/base/go2_driver/package.xml)文件，添加如下依赖：
 
 ```xml
-
 <exec_depend>ros2launch</exec_depend>
 ```
 
@@ -1799,7 +1802,7 @@ def generate_launch_description():
     ])
 ```
 
-执行上述[5.2.2 C++桥接功能实现](#522-c桥接功能实现)中实现的 C++消息桥接功能包`go2_twist_bridge`中的节点，实现速度消息桥接：
+执行上述[5.2.2 C++桥接功能实现](#522-c桥接功能实现)中实现的 C++ 消息桥接功能包`go2_twist_bridge`中的节点，实现速度消息桥接：
 
 ```python
 def generate_launch_description():
@@ -1876,15 +1879,15 @@ ros2 launch go2_driver driver.launch.py
 
 ##### 5.4.3.1 节点实现
 
-在功能包`go2_driver_py`的`go2_driver_py`目录下，编辑[driver_py.py](./src/base/go2_driver_py/go2_driver_py/driver_py.py)文件，实现功能同 C++驱动节点实现。
+在功能包`go2_driver_py`的`go2_driver_py`目录下，编辑[driver_py.py](./src/base/go2_driver_py/go2_driver_py/driver_py.py)文件，实现功能同 C++ 驱动节点实现。
 
 #### 5.4.3.2 rviz 配置文件
 
-新建`rviz`文件夹，同理于 C++实现，配置并保存[display.rviz](./src/base/go2_driver_py/rviz/display.rviz)文件。
+新建`rviz`文件夹，同理于 C++ 实现，配置并保存[display.rviz](./src/base/go2_driver_py/rviz/display.rviz)文件。
 
 #### 5.4.3.3 配置依赖文件
 
-相比于 C++需要编辑[CMakeLists.txt](./src/base/go2_driver/CMakeLists.txt)，从而配置依赖及功能包安装，Python 功能包的依赖和安装需要对功能包路径下的[setup.py](./src/base/go2_driver_py/setup.py)文件进行编辑。
+相比于 C++ 需要编辑[CMakeLists.txt](./src/base/go2_driver/CMakeLists.txt)，从而配置依赖及功能包安装，Python 功能包的依赖和安装需要对功能包路径下的[setup.py](./src/base/go2_driver_py/setup.py)文件进行编辑。
 
 为了将上述添加的`launch`、`params`、`rviz`文件夹几相关文件在`colcon build`后打包至`install`安装目录，需要对其`date_files`文件路径进行指定，如下所示：
 
@@ -1905,7 +1908,7 @@ setup(
 
 ##### 5.4.3.4 构建 launch 文件
 
-在功能包目录下新建`launch`目录，并新建[driver_py.launch.py](./src/base/go2_driver_py/launch/driver_py.launch.py)文件。实现同 C++功能包驱动`launch`文件实现。
+在功能包目录下新建`launch`目录，并新建[driver_py.launch.py](./src/base/go2_driver_py/launch/driver_py.launch.py)文件。实现同 C++ 功能包驱动`launch`文件实现。
 
 ##### 5.4.3.5 构建 params 参数文件
 
@@ -1934,7 +1937,7 @@ source ./install/setup.bash
 ros2 launch go2_driver_py driver_py.launch.py
 ```
 
-功能包执行效果同 C++实现类似，见[Go2 驱动测试](#driver_test_gif)。
+功能包执行效果同 C++ 实现类似，见[Go2 驱动测试](#driver_test_gif)。
 
 ### 5.5 ROS2 调用 Unitree SDK2 接口
 
@@ -1942,7 +1945,7 @@ Go2 中的一些功能需要调用`unitree_sdk2`中的接口才能实现(比如�
 
 #### 5.5.1 功能简介及实现分析
 
-利用`unitree_sdk2`中的接口，实现 Go2 避障功能。由于`unitree_sdk2`库是基于 C++实现的，因此本节仅介绍 C++功能实现。
+利用`unitree_sdk2`中的接口，实现 Go2 避障功能。由于`unitree_sdk2`库是基于 C++ 实现的，因此本节仅介绍 C++ 功能实现。
 
 ##### 5.5.1.1 需求分析
 
@@ -1952,7 +1955,7 @@ Go2 中的一些功能需要调用`unitree_sdk2`中的接口才能实现(比如�
 
 Unitree Go2 避障功能启停相关功能实现策略如下：
 
-1. 避障功能实现：编写独立的 C++节点，调用`unitree_sdk2`中的避障接口`obstacles_avoid_client`，实现避障功能；
+1. 避障功能实现：编写独立的 C++ 节点，调用`unitree_sdk2`中的避障接口`obstacles_avoid_client`，实现避障功能；
 2. 在独立可执行文件中指定网口参数；
 3. 开放参数指定声明，可以通过命令行参数指定避障功能的启停及网口的手动设置；
 4. 在`launch`文件中启动该可执行文件，实现避障功能的启动。
@@ -1994,7 +1997,6 @@ install(TARGETS
 编辑功能包`go2_avoid`目录下的[package.xml](./src/base/go2_avoid/package.xml)文件，添加如下依赖：
 
 ```xml
-
 <exec_depend>unitree_sdk2</exec_depend>
 ```
 
@@ -2061,11 +2063,11 @@ ros2 launch go2_avoid go2_avoid.launch.py go2_net_if:=eno1 enable_avoid:=true
 4. 编译；
 5. 执行。
 
-本案例将采用 C++和 Python 分别实现，二者都遵循上述实现流程。
+本案例将采用 C++ 和 Python 分别实现，二者都遵循上述实现流程。
 
 ##### 6.1.1.4 准备工作
 
-终端下进入工作空间的`src/tutorial`目录，调用如下指令分别创建 C++功能包和 Python 功能包：
+终端下进入工作空间的`src/tutorial`目录，调用如下指令分别创建 C++ 功能包和 Python 功能包：
 
 ```bash
 ros2 pkg create go2_tutorial --build-type ament_cmake --dependencies rclcpp unitree_go unitree_api --node-name go2_ctrl
@@ -2111,15 +2113,13 @@ this->declare_parameter("vz", 0.0);
 
 在`launch`目录下，新建并编辑[go2_ctrl.launch.py](./src/tutorial/go2_tutorial/launch/go2_ctrl.launch.py)。
 
-##### 6.1.2.3 编译功能包
+##### 6.1.2.3 编译并执行功能包
 
 进入工作空间根目录，编译功能包：
 
 ```bash
 colcon build --packages-select go2_tutorial
 ```
-
-##### 6.1.2.4 执行功能包
 
 在当前工作空间下，启动终端并执行功能包：
 
@@ -2152,7 +2152,7 @@ rqt
 
 在`launch`目录下，新建并编辑[go2_ctrl_py.launch.py](./src/tutorial/go2_tutorial/launch/go2_ctrl.launch.py)。
 
-##### 6.1.3.3 编译功能包
+##### 6.1.3.3 编译并执行功能包
 
 进入工作空间根目录，编译功能包：
 
@@ -2160,9 +2160,7 @@ rqt
 colcon build --packages-select go2_tutorial_py
 ```
 
-##### 6.1.3.4 执行功能包
-
-同理于 C++功能包[6.1.2.4 执行功能包](#6124-执行功能包)。
+执行同理于 C++ 功能包[6.1.2.4 执行功能包](#6124-执行功能包)。
 
 #### 6.1.4 Go2 位置获取案例及案例分析
 
@@ -2184,13 +2182,13 @@ colcon build --packages-select go2_tutorial_py
 4. 编译；
 5. 执行。
 
-该案例将采用 C++和 Python 分别实现，二者都遵循上述实现流程。
+该案例将采用 C++ 和 Python 分别实现，二者都遵循上述实现流程。
 
 #### 6.1.5 C++位置获取功能实现
 
 ##### 6.1.5.1 节点实现
 
-在功能包`src`目录下，新建并编辑 C++文件[go2_state.cpp](./src/tutorial/go2_tutorial/src/go2_state.cpp)。
+在功能包`src`目录下，新建并编辑 C++ 文件[go2_state.cpp](./src/tutorial/go2_tutorial/src/go2_state.cpp)。
 
 ##### 6.1.5.2 编写 launch 和 params 文件
 
@@ -2204,7 +2202,6 @@ colcon build --packages-select go2_tutorial_py
 在[package.xml](./src/tutorial/go2_tutorial/package.xml)中添加如下依赖：
 
 ```xml
-
 <depend>nav_masgs</depend>
 ```
 
@@ -2227,7 +2224,7 @@ install(TARGETS go2_ctrl go2_state
         DESTINATION lib/${PROJECT_NAME})
 ```
 
-##### 6.1.5.4 编译并执行
+##### 6.1.5.4 编译并执行功能包
 
 终端中进入工作空间，编译功能包：
 
@@ -2262,7 +2259,6 @@ ros2 launch go2_tutorial go2_state.launch.py
 在[package.xml](./src/tutorial/go2_tutorial_py/package.xml)中添加如下依赖：
 
 ```xml
-
 <depend>nav_masgs</depend>
 ```
 
@@ -2277,9 +2273,9 @@ entry_points = {
 }
 ```
 
-##### 6.1.6.4 编译并执行
+##### 6.1.6.4 编译并执行功能包
 
-同 C++实现[6.1.5.4 编译并执行](#6154-编译并执行)。
+同 C++ 实现[6.1.5.4 编译并执行](#6154-编译并执行)。
 
 ### 6.2 Go2 巡航启停
 
@@ -2310,11 +2306,11 @@ entry_points = {
 5. 编译；
 6. 执行。
 
-该案例的将采用 C++和 Python 分别实现，二者都遵循上述实现流程。
+该功能将采用 C++ 和 Python 分别实现，二者都遵循上述实现流程。
 
 ##### 6.2.1.4 准备工作
 
-终端中进入工作空间的`src/tutorial`目录，调用如下指令分别创建 C++功能包和 Python 功能包：
+终端中进入工作空间的`src/tutorial`目录，调用如下指令分别创建 C++ 功能包和 Python 功能包：
 
 ```bash
 ros2 pkg create go2_tutorial_inter
@@ -2348,14 +2344,13 @@ geometry_msgs/Point point
 在功能包`go2_tutorial_inter`目录下，编辑[package.xml](./src/tutorial/go2_tutorial_inter/package.xml)文件，添加如下依赖：
 
 ```xml
-
 <depend>geometry_msgs</depend>
 <build_depend>rosidl_default_generator</build_depend>
 <exec_depend>rosidl_dafault_runtime</exec_depend>
 <member_of_group>rosidl_interface_packages</member_of_group>
 ```
 
-为了将[Cruising.srv](./src/tutorial/go2_tutorial_inter/srv/Cruising.srv)文件转换成对应的 C++和 Python 代码，还需要在[CMakeLists.txt](./src/tutorial/go2_tutorial_inter/CMakeLists.txt)文件中添加如下内容：
+为了将[Cruising.srv](./src/tutorial/go2_tutorial_inter/srv/Cruising.srv)文件转换成对应的 C++ 和 Python 代码，还需要在[CMakeLists.txt](./src/tutorial/go2_tutorial_inter/CMakeLists.txt)文件中添加如下内容：
 
 ```cmake
 find_package(rosidl_default_generators REQUIRED)
@@ -2366,7 +2361,7 @@ rosidl_generate_interfaces(${PROJECT_NAME}
 )
 ```
 
-##### 6.2.2.3 编译
+##### 6.2.2.3 编译并测试接口
 
 在终端中进入工作空间根目录，编译功能包：
 
@@ -2374,9 +2369,7 @@ rosidl_generate_interfaces(${PROJECT_NAME}
 colcon build --packages-select go2_tutorial_inter
 ```
 
-##### 6.2.2.4 测试
-
-编译完成后，在工作空间下的`install`目录中将生成`Cruising.srv`文件对应的 C++和 Python 代码。可以在终端下进入工作空间根目录，调用如下指令查看生成的服务接口代码：
+编译完成后，在工作空间下的`install`目录中将生成`Cruising.srv`文件对应的 C++ 和 Python 代码。可以在终端下进入工作空间根目录，调用如下指令查看生成的服务接口代码：
 
 ```bash
 soruce ./install/setup.bash
@@ -2406,7 +2399,7 @@ geometry_msgs/Point point
 
 ##### 6.2.3.1 服务端节点实现
 
-在功能包`go2_tutorial`的`src`目录下，新建并编辑 C++文件[go2_cruising_server.cpp](./src/tutorial/go2_tutorial/src/go2_cruising_server.cpp)。
+在功能包`go2_tutorial`的`src`目录下，新建并编辑 C++ 文件[go2_cruising_server.cpp](./src/tutorial/go2_tutorial/src/go2_cruising_server.cpp)。
 
 其中，服务端节点需要启动服务器，并实现服务回调函数，用于处理客户端请求并返回响应结果：
 
@@ -2460,7 +2453,7 @@ this->param_client_->set_parameters({
 
 ##### 6.2.3.2 客户端节点实现
 
-在功能包`go2_tutorial`的`src`目录下，新建并编辑 C++文件[go2_cruising_client.cpp](./src/tutorial/go2_tutorial/src/go2_cruising_client.cpp)。
+在功能包`go2_tutorial`的`src`目录下，新建并编辑 C++ 文件[go2_cruising_client.cpp](./src/tutorial/go2_tutorial/src/go2_cruising_client.cpp)。
 
 其中，由于客户端节点不需要持续运行，因此可以通过`auto client = std::make_shared<Go2CruisingClient>()`方式创建节点，并通过`rclcpp::spin_until_future_complete`函数阻塞等待服务响应结果：
 
@@ -2507,7 +2500,6 @@ if (rclcpp::spin_until_future_complete(client, response_future) == rclcpp::Futur
 在[package.xml](./src/tutorial/go2_tutorial/package.xml)中添加如下依赖：
 
 ```xml
-
 <depend>go2_tutorial_inter</depend>
 ```
 
@@ -2545,7 +2537,7 @@ install(TARGETS go2_ctrl go2_state go2_cruising_server go2_cruising_client
         DESTINATION lib/${PROJECT_NAME})
 ```
 
-##### 6.2.3.5 编译并执行
+##### 6.2.3.5 编译并执行功能包
 
 终端中进入工作空间，编译功能包：
 
@@ -2592,7 +2584,7 @@ from go2_tutorial_inter.srv import Cruising
 
 在功能包`go2_tutorial_py`的`go2_tutorial_py`目录下，新建并编辑[go2_cruising_server_py.py](./src/tutorial/go2_tutorial_py/go2_tutorial_py/go2_cruising_server_py.py)文件。
 
-其中参数客户端的创建与 C++略有不同：
+其中参数客户端的创建与 C++ 略有不同：
 
 ```python
 self.param_client_ = self.create_client(SetParameters, "/go2_ctrl_py/set_parameters")
@@ -2614,20 +2606,19 @@ self.param_client_ = self.create_client(SetParameters, "/go2_ctrl_py/set_paramet
 
 在功能包`go2_tutorial_py`的`go2_tutorial_py`目录下，新建并编辑[go2_cruising_client_py.py](./src/tutorial/go2_tutorial_py/go2_tutorial_py/go2_cruising_client_py.py)文件。
 
-同 C++实现[6.2.3.2 客户端节点实现](#6232-客户端节点实现)。
+同 C++ 实现[6.2.3.2 客户端节点实现](#6232-客户端节点实现)。
 
 ##### 6.2.4.3 编写 launch 和 params 文件
 
 在`launch`目录下，新建并编辑[go2_cruising_py.launch.py](./src/tutorial/go2_tutorial_py/launch/go2_cruising_py.launch.py)文件。在`params`目录下，新建并编辑[go2_cruising_py_params.yaml](./src/tutorial/go2_tutorial_py/params/go2_cruising_py_params.yaml)。
 
-实现同 C++[6.2.3.3 编写 launch 和 params 文件](#6233-编写launch和params文件)。
+实现同 C++ 实现[6.2.3.3 编写 launch 和 params 文件](#6233-编写launch和params文件)。
 
 ##### 6.2.4.4 编辑配置文件
 
 在[package.xml](./src/tutorial/go2_tutorial_py/package.xml)中添加如下依赖：
 
 ```xml
-
 <depend>geometry_msgs</depend>
 <depend>go2_tutorial_inter</depend>
 ```
@@ -2650,9 +2641,9 @@ entry_points = {
 },
 ```
 
-##### 6.2.4.5 编译并执行
+##### 6.2.4.5 编译并执行功能包
 
-编译和执行同 C++实现[6.2.3.5 编译并执行](#6235-编译并执行)。
+编译和执行同 C++ 实现[6.2.3.5 编译并执行](#6235-编译并执行)。
 
 ### 6.3 Go2 导航
 
@@ -2666,6 +2657,161 @@ entry_points = {
 
 ##### 6.3.1.2 案例分析
 
+该案例实现局域网内的动作通信，主要关注以下三点：
+
+1. <u><strong>动作通信接口</strong></u>：需要定义目标数据格式、最终响应和连续反馈的数据格式；
+2. <u><strong>动作通信客户端</strong></u>：需要按照目标数据格式提交数据并处理连续反馈和最终响应结果；
+3. <u><strong>动作通信服务端</strong></u>：处理请求数据，控制 Go2 导航，并产生连续反馈和最终响应结果。
+
 ##### 6.3.1.3 流程简介
 
-##### 6.3.1.4 准备工作
+主要步骤如下：
+
+1. 编写动作服务端实现；
+2. 编写动作客户端实现；
+3. 编写`launch`文件与`params`文件；
+4. 编辑配置文件；
+5. 编译；
+6. 执行。
+
+该功能将采用 C++ 和 Python 分别实现，二者都遵循上述实现流程。
+
+#### 6.3.2 动作通信接口定义
+
+自定义服务接口的主要步骤如下：
+
+1. 创建并编辑`.action`文件；
+2. 编辑配置文件；
+3. 编译；
+4. 测试。
+
+##### 6.3.2.1 创建并编辑.action 文件
+
+在功能包`go2_tutorial_inter`目录下，新建`action`目录，并在该目录下新建[Nav.action](./src/tutorial/go2_tutorial_inter/action/Nav.action)，在文件中输入如下内容：
+
+```action
+# Request Goal point
+float32 goal
+---
+# Result point(current position)
+geometry_msgs/Point point
+---
+# Response remaining distance
+float32 distance
+```
+
+其中，`goal`字段代表客户端发送的前进距离，`point`字段代表服务端最终响应的机器人坐标，`distance`字段表示连续反馈的剩余距离。
+
+##### 6.3.2.2 编辑配置文件
+
+在功能包`go2_tutorial_inter`目录下，编辑[package.xml](./src/tutorial/go2_tutorial_inter/package.xml)文件，添加如下依赖：
+
+```xml
+<buildtool_depend>rosidl_default_generator</buildtool_depend>
+...
+<depend>action_msgs</depend>
+<build_depend>rosidl_default_generator</build_depend>
+```
+
+为了将[Nav.action](./src/tutorial/go2_tutorial_inter/action/Nav.action)文件转换成对应的 C++ 和 Python 代码，还需要在[CMakeLists.txt](./src/tutorial/go2_tutorial_inter/CMakeLists.txt)文件中添加如下内容：
+
+```cmake
+rosidl_generate_interfaces(${PROJECT_NAME}
+        ...
+        "action/Nav.action"
+        ...
+)
+```
+
+##### 6.3.2.3 编译并测试接口
+
+在终端中进入工作空间根目录，编译功能包：
+
+```bash
+colcon build --packages-select go2_tutorial_inter
+```
+
+编译完成后，在工作空间下的`install`目录中将生成`Nav.action`文件对应的 C++ 和 Python 代码。可以在终端下进入工作空间根目录，调用如下指令查看生成的动作接口代码：
+
+```bash
+soruce ./install/setup.bash
+ros2 interface show go2_tutorial_inter/action/Nav
+```
+
+#### 6.3.3 C++导航案例实现
+
+##### 6.3.3.1 服务端节点实现
+
+在功能包`go2_tutorial`的`src`目录下，新建并编辑 C++ 文件[go2_nav_server.cpp](./src/tutorial/go2_tutorial/src/go2_nav_server.cpp)。
+
+##### 6.3.3.2 客户端节点实现
+
+##### 6.3.3.3 编写 launch 和 params 文件
+
+##### 6.3.3.4 编辑配置文件
+
+编辑[package.xml](./src/tutorial/go2_tutorial/package.xml)，添加如下依赖：
+
+```xml
+<depend>rclcpp_action</depend>
+```
+
+在[CMakeLists.txt](./src/tutorial/go2_tutorial/CMakeLists.txt)中添加如下依赖：
+
+```cmake
+find_package(rclcpp_action REQUIRED)
+add_executable(go2_nav_server src/go2_nav_server.cpp)
+add_executable(go2_nav_client src/go2_nav_client.cpp)
+target_include_directories(go2_nav_server PUBLIC
+        $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include>
+        $<INSTALL_INTERFACE:include>)
+target_include_directories(go2_nav_client PUBLIC
+        $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include>
+        $<INSTALL_INTERFACE:include>)
+target_compile_features(go2_nav_server PUBLIC c_std_99 cxx_std_17)
+target_compile_features(go2_nav_client PUBLIC c_std_99 cxx_std_17)
+ament_target_dependencies(
+        go2_nav_server
+        "rclcpp"
+        "nav_msgs"
+        "geometry_msgs"
+        "go2_tutorial_inter"
+        "rclcpp_action"
+)
+ament_target_dependencies(
+        go2_nav_client
+        "rclcpp"
+        "nav_msgs"
+        "geometry_msgs"
+        "go2_tutorial_inter"
+        "rclcpp_action"
+)
+install(TARGETS ... go2_nav_server go2_nav_client
+        DESTINATION lib/${PROJECT_NAME})
+```
+
+##### 6.3.3.5 编译并执行功能包
+
+终端中进入工作空间，编译功能包：
+
+```bash
+colcon build --packages-select go2_tutorial
+```
+
+执行功能包：
+
+```bash
+source ./install/setup.bash
+ros2 launch go2_tutorial go2_nav.launch.py
+```
+
+执行指令后，Go2 驱动启动，且导航服务就绪。
+
+在另一个终端中，执行如下指令测试客户端功能：
+
+```bash
+source ./install/setup.bash
+ros2 run go2_tutorial go2_nav_client 0.5
+```
+
+Go2 开始导航，并连续反馈剩余距离，到达目标点后会结束导航，并返回停止坐标。
