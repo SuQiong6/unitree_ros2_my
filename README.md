@@ -2210,9 +2210,6 @@ colcon build --packages-select go2_tutorial_py
 ```cmake
 find_package(nav_msgs REQUIRED)
 add_executable(go2_state src/go2_state.cpp)
-target_include_directories(go2_state PUBLIC
-        $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include>
-        $<INSTALL_INTERFACE:include>)
 target_compile_features(go2_state PUBLIC c_std_99 cxx_std_17)
 ament_target_dependencies(
         go2_state
@@ -2512,9 +2509,6 @@ add_executable(go2_cruising_client src/go2_cruising_client.cpp)
 target_include_directories(go2_cruising_server PUBLIC
         $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include>
         $<INSTALL_INTERFACE:include>)
-target_include_directories(go2_cruising_client PUBLIC
-        $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include>
-        $<INSTALL_INTERFACE:include>)
 target_compile_features(go2_cruising_server PUBLIC c_std_99 cxx_std_17)
 target_compile_features(go2_cruising_client PUBLIC c_std_99 cxx_std_17)
 ament_target_dependencies(
@@ -2746,6 +2740,8 @@ ros2 interface show go2_tutorial_inter/action/Nav
 
 ##### 6.3.3.2 客户端节点实现
 
+在功能包`go2_tutorial`的`src`目录下，新建并编辑 C++ 文件[go2_nav_client.cpp](./src/tutorial/go2_tutorial/src/go2_nav_client.cpp)。
+
 ##### 6.3.3.3 编写 launch 和 params 文件
 
 ##### 6.3.3.4 编辑配置文件
@@ -2763,9 +2759,6 @@ find_package(rclcpp_action REQUIRED)
 add_executable(go2_nav_server src/go2_nav_server.cpp)
 add_executable(go2_nav_client src/go2_nav_client.cpp)
 target_include_directories(go2_nav_server PUBLIC
-        $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include>
-        $<INSTALL_INTERFACE:include>)
-target_include_directories(go2_nav_client PUBLIC
         $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include>
         $<INSTALL_INTERFACE:include>)
 target_compile_features(go2_nav_server PUBLIC c_std_99 cxx_std_17)

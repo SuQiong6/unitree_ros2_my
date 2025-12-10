@@ -16,21 +16,34 @@ public:
     ControlFeedback() : Node("go2_dualsense")
     {
         RCLCPP_INFO(this->get_logger(), "Dualsense-Go2 Controller Node Start!");
+        // 参数声明
         this->declare_parameter("max_linear_speed", 0.7);
         this->declare_parameter("max_angular_speed", 1.7);
         this->declare_parameter("cutoff_freq", 2.0);
+        // 最大线速度
         this->max_linear_speed_ = this->get_parameter("max_linear_speed").as_double();
+        // 最大角速度
         this->max_angular_speed_ = this->get_parameter("max_angular_speed").as_double();
+        // 低筒滤波截止频率
         this->cutoff_freq_ = this->get_parameter("cutoff_freq").as_double();
+        // 手柄话题订阅器
         this->joy_sub_ = this->create_subscription<sensor_msgs::msg::Joy>(
             "/joy", 10, std::bind(&ControlFeedback::joy_callback, this, _1));
+        // cmd_vel机器人速度控制话题发布器
         this->twist_pub_ = this->create_publisher<geometry_msgs::msg::Twist>("cmd_vel", 10);
+        // /api/sport/request高层运动控制话题发布器
         this->sport_pub_ = this->create_publisher<unitree_api::msg::Request>("/api/sport/request", 10);
+        // 定时器，周期100ms
         this->timer_ = this->create_wall_timer(100ms, std::bind(&ControlFeedback::on_timer, this));
+        // 原始手柄摇杆和扳机数据
         this->raw_axes.fill(0.0f);
+        // 滤波后手柄摇杆和扳机数据
         this->filter_axes.fill(0.0f);
+        // 手柄按键数据
         this->buttons.fill(0);
+        // 滤波器初始化标志
         this->filiter_initialized = false;
+        // 计算低通滤波系数alpha
         double dt = 0.1;
         double pi = 3.14159265358979323846;
         double tau = 1.0 / (2.0 * pi * this->cutoff_freq_);
@@ -43,8 +56,8 @@ private:
     rclcpp::Publisher<geometry_msgs::msg::Twist>::SharedPtr twist_pub_;
     rclcpp::Publisher<unitree_api::msg::Request>::SharedPtr sport_pub_;
     rclcpp::TimerBase::SharedPtr timer_;
-    float max_linear_speed_ = 0.7;
-    float max_angular_speed_ = 1.7;
+    float max_linear_speed_;
+    float max_angular_speed_;
     std::array<float, 6> raw_axes;
     std::array<float, 6> filter_axes;
     std::array<int32_t, 17> buttons;
@@ -52,24 +65,18 @@ private:
     double cutoff_freq_;
     double alpha_;
 
+    // 判断数组是否全为零
     template <typename T, size_t N>
-    bool isAllZero(const std::array<T, N>& arr)
+    bool isAllZero(const std::array<T, N> &arr)
     {
         return std::all_of(arr.begin(), arr.end(),
-                           [](T v) { return v == static_cast<T>(0); });
+                           [](T v)
+                           { return v == static_cast<T>(0); });
     }
 
+    // 手柄消息回调函数
     void joy_callback(const sensor_msgs::msg::Joy::SharedPtr joy)
     {
-        // std::array<float, 6> axes;
-        // std::array<int32_t, 17> buttons;
-        // axes.fill(0.0f);
-        // buttons.fill(0);
-        // 轴原始数据
-        // RCLCPP_INFO(this->get_logger(), "Joy Axes: [%.2f, %.2f, %.2f, %.2f, %.2f, %.2f]",
-        //             joy->axes[DS_JOY_ID_LX], joy->axes[DS_JOY_ID_LY],
-        //             joy->axes[DS_JOY_ID_RX], joy->axes[DS_JOY_ID_RY],
-        //             joy->axes[DS_JOY_ID_L2], joy->axes[DS_JOY_ID_R2]);
         // 设置死区
         for (int32_t i = 0; i < 6; i++)
         {
@@ -92,13 +99,15 @@ private:
         return;
     }
 
+    // 定时器回调函数
     void on_timer()
     {
+        // 滤波器未初始化完成，直接返回
         if (!this->filiter_initialized)
         {
             return;
         }
-        // 判断是否全为零
+        // 判断手柄原始输入是否全为零
         bool axes_all_zero = this->isAllZero(this->raw_axes);
         bool buttons_all_zero = this->isAllZero(this->buttons);
         if (axes_all_zero && buttons_all_zero)
@@ -222,7 +231,7 @@ private:
     }
 };
 
-int main(const int argc, const char** argv)
+int main(const int argc, const char **argv)
 {
     rclcpp::init(argc, argv);
     rclcpp::spin(std::make_shared<ControlFeedback>());

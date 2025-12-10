@@ -23,7 +23,9 @@ class FootFeedback(Node):
         # 扳机反馈起始位置
         self.start_segment = self.get_parameter("start_segment").value
         # 订阅LowState消息
-        self.state_sub = self.create_subscription(LowState, "/lf/lowstate", self.state_callback, 10)
+        self.state_sub = self.create_subscription(
+            LowState, "/lf/lowstate", self.state_callback, 10
+        )
         # dualsense对象
         self.ds = dualsense
         # 定时器
@@ -59,7 +61,8 @@ class FootFeedback(Node):
         # 低通滤波
         for i in range(len(self.raw_foot_force)):
             self.filter_foot_force[i] = self.filter_foot_force[i] + self.alpha * (
-                    self.raw_foot_force[i] - self.filter_foot_force[i])
+                self.raw_foot_force[i] - self.filter_foot_force[i]
+            )
 
         # Dualsense扳机反馈力映射
         front_right_force = self.filter_foot_force[0]
@@ -74,8 +77,12 @@ class FootFeedback(Node):
         left_trigger_force = 255 * left_trigger_strength
         right_trigger_force = 255 * right_trigger_strength
         # 设置扳机反馈力
-        self.ds.triggerL.setForce(self.start_segment, int(left_trigger_force))  # 参数1：起始位置(0-9)，参数2：力度(0-255)
-        self.ds.triggerR.setForce(self.start_segment, int(right_trigger_force))  # 参数1：起始位置(0-9)，参数2：力度(0-255)
+        self.ds.triggerL.setForce(
+            self.start_segment, int(left_trigger_force)
+        )  # 参数1：起始位置(0-9)，参数2：力度(0-255)
+        self.ds.triggerR.setForce(
+            self.start_segment, int(right_trigger_force)
+        )  # 参数1：起始位置(0-9)，参数2：力度(0-255)
         self.get_logger().info(
             f"raw={self.raw_foot_force}, filtered={self.filter_foot_force},\n "
             f"front_left_force={front_left_force:.1f}, strength={left_trigger_strength:.2f}\n"
@@ -83,7 +90,6 @@ class FootFeedback(Node):
             f"feedbackL={left_trigger_force}, feedbackR={right_trigger_force}\n"
             f"------------------------------------"
         )
-        # self.get_logger().info("feedbackL=%.2f" % front_left_force)
         return None
 
 
@@ -105,7 +111,7 @@ def main():
         # 手动 Ctrl+C，正常退出，不用报错
         pass
     finally:
-        # 1. 停止自适应扳机，避免手柄卡住在某种模式
+        # 停止自适应扳机，避免手柄卡在某种模式
         if dualsense is not None:
             try:
                 dualsense.triggerL.setMode(TriggerModes.Off)
@@ -117,12 +123,12 @@ def main():
                 node.destroy_node()
             except Exception as e:
                 print(f"[WARN] Destroy foot_feedback node error: {e}")
-        # 2. 关闭ROS2节点
+        # 关闭ROS2节点
         try:
             rclpy.shutdown()
         except Exception as e:
             print(f"[WARN] rclpy.shutdown error: {e}")
 
 
-if __name__ == '__main__':
+if __name__ == "__main__":
     main()
