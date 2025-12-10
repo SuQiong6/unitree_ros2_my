@@ -54,7 +54,9 @@ def main():
         get_logger("rclpy").info("Response success!")
         # 获取响应数据
         response = response_future.result()
-        get_logger("rclpy").info("Robot Location: (%.2f, %.2f)" % (response.point.x, response.point.y))
+        get_logger("rclpy").info(
+            "Robot Location: (%.2f, %.2f)" % (response.point.x, response.point.y)
+        )
     else:
         get_logger("rclpy").error("Response failed!")
     # 释放资源
@@ -62,5 +64,5 @@ def main():
     return 0
 
 
-if __name__ == '__main__':
+if __name__ == "__main__":
     main()
