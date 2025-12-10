@@ -1,8 +1,9 @@
-# Request Goal point
-float32 goal
+# Request Goal pose
+geometry_msgs/Pose goal
 ---
-# Result point(current position)
-geometry_msgs/Point point
+# Result pose
+geometry_msgs/Pose final_pos
 ---
-# Response remaining distance
-float32 distance
+# Response remaining distance and yaw error
+float32 remaining_distance
+float32 remaining_yaw_error

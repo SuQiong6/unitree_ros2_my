@@ -13,6 +13,7 @@ find_package(unitree_api REQUIRED)
 find_package(unitree_go REQUIRED)
 find_package(nav_msgs REQUIRED)
 find_package(go2_tutorial_inter REQUIRED)
+find_package(tf2 REQUIRED)
 
 add_executable(go2_ctrl src/go2_ctrl.cpp)
 add_executable(go2_state src/go2_state.cpp)
@@ -75,6 +76,7 @@ ament_target_dependencies(
         "rclcpp_action"
         "unitree_go"
         "unitree_api"
+        "tf2"
 )
 ament_target_dependencies(
         go2_nav_client

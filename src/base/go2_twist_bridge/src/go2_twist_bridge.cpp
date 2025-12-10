@@ -20,12 +20,14 @@ public:
     TwistBridge() : Node("twist2request_node")
     {
         RCLCPP_INFO(this->get_logger(), "convert geometry_msgs/msg/Twist to unitre_api/msg/Request, and publish it.");
-        // 1. 创建Go2速度指令发布对象(unitree_api/msg/Request类型，发布至话题/api/sport/request)
+        // 声明参数
+        this->declare_parameter<bool>("movable", true);
+        // 创建Go2速度指令发布对象(unitree_api/msg/Request类型，发布至话题/api/sport/request)
         request_pub_ = this->create_publisher<unitree_api::msg::Request>("/api/sport/request", 10);
-        // 2. 创建ROS2速度指令订阅对象(geometry_msgs/msg/Twist类型，订阅话题/cmd_vel)
+        // 创建ROS2速度指令订阅对象(geometry_msgs/msg/Twist类型，订阅话题/cmd_vel)
         twist_sub_ = this->create_subscription<geometry_msgs::msg::Twist>("cmd_vel", 10,
                                                                           std::bind(&TwistBridge::twist_cb,
-                                                                              this, _1));
+                                                                                    this, _1));
     }
 
 private:
@@ -34,7 +36,16 @@ private:
 
     void twist_cb(const geometry_msgs::msg::Twist::SharedPtr twist)
     {
-        // 3. 在回调函数中实现消息类型的转换并发布
+        // 检查机器人是否允许移动
+        if (!this->get_parameter("movable").as_bool())
+        {
+            RCLCPP_WARN(this->get_logger(), "Robot is not allowed to move! Set parameter 'movable' to true to enable movement.");
+            unitree_api::msg::Request request;
+            request.header.identity.api_id = ROBOT_SPORT_API_ID_STOPMOVE;
+            request_pub_->publish(request);
+            return;
+        }
+        // 在回调函数中实现消息类型的转换并发布
         unitree_api::msg::Request request;
         // 获取速度
         double x = twist->linear.x;
@@ -59,7 +70,7 @@ private:
     }
 };
 
-int main(const int argc, char** argv)
+int main(const int argc, char **argv)
 {
     // 1. 初始化ROS2客户端
     rclcpp::init(argc, argv);

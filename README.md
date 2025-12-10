@@ -2647,7 +2647,7 @@ entry_points = {
 
 ##### 6.3.1.1 案例简介
 
-需求：为了实现 Go2 的简单导航功能，开发一个基于 ROS2 的动作(`action`)通信程序。该程序允许客户端发送一个浮点型数据`N`到服务端，服务端会处理数据，如果`N`小于等于`0`，认为数据非法；如果`N`大于`0`，机器人会前几`N`米，并且在前进过程中还会以`1hz`的频率反馈与目标点的剩余距离到客户端，当剩余距离小于某个阈值时，导航中止并返回机器人最终坐标。
+需求：为了实现 Go2 的简单导航功能，开发一个基于 ROS2 的动作(`action`)通信程序。该程序允许客户端发送一个`geometry_msgs/Pose`类型数据到服务端，服务端会判断数据合法性，合法则控制机器人运动至指定位姿，并且在运动过程中还会以`10hz`的频率反馈与目标点的剩余距离及剩余偏航角到客户端，同时利用 PID 控制器调节速度。当剩余值小于某个阈值时，导航中止并返回机器人最终坐标。
 
 ##### 6.3.1.2 案例分析
 
@@ -2684,17 +2684,18 @@ entry_points = {
 在功能包`go2_tutorial_inter`目录下，新建`action`目录，并在该目录下新建[Nav.action](./src/tutorial/go2_tutorial_inter/action/Nav.action)，在文件中输入如下内容：
 
 ```action
-# Request Goal point
-float32 goal
+# Request Goal pose
+geometry_msgs/Pose goal
 ---
-# Result point(current position)
-geometry_msgs/Point point
+# Result pose
+geometry_msgs/Pose final_pos
 ---
-# Response remaining distance
-float32 distance
+# Response remaining distance and yaw error
+float32 remaining_distance
+float32 remaining_yaw_error
 ```
 
-其中，`goal`字段代表客户端发送的前进距离，`point`字段代表服务端最终响应的机器人坐标，`distance`字段表示连续反馈的剩余距离。
+其中，`goal`字段代表客户端发送目标位姿，`point`字段代表服务端最终响应的机器人位姿，`remaining_distance`及`remaining_yaw_error`字段分别表示连续反馈的剩余距离及剩余偏航角。
 
 ##### 6.3.2.2 编辑配置文件
 
@@ -2732,6 +2733,38 @@ soruce ./install/setup.bash
 ros2 interface show go2_tutorial_inter/action/Nav
 ```
 
+动作接口如下所示：
+
+```text
+# Request Goal pose
+geometry_msgs/Pose goal
+	Point position
+		float64 x
+		float64 y
+		float64 z
+	Quaternion orientation
+		float64 x 0
+		float64 y 0
+		float64 z 0
+		float64 w 1
+---
+# Result pose
+geometry_msgs/Pose final_pos
+	Point position
+		float64 x
+		float64 y
+		float64 z
+	Quaternion orientation
+		float64 x 0
+		float64 y 0
+		float64 z 0
+		float64 w 1
+---
+# Response remaining distance and yaw error
+float32 remaining_distance
+float32 remaining_yaw_error
+```
+
 #### 6.3.3 C++导航案例实现
 
 ##### 6.3.3.1 服务端节点实现
@@ -2747,14 +2780,14 @@ this->action_server_ = rclcpp_action::create_server<go2_tutorial_inter::action::
     this,
     "/nav",
     std::bind(&Go2NavServer::goal_cb, this, _1, _2),
-    std::bind(&Go2NavServer::cancle_ab, this, _1),
+    std::bind(&Go2NavServer::cancle_cb, this, _1),
     std::bind(&Go2NavServer::accept_cb, this, _1));
 ```
 
 其中：
 
 - `goal_cb`为`GoalCallback`回调函数，用于处理客户端发送的目标请求数据，比如验证数据合法性等；
-- `cancle_ab`为`CancelCallback`回调函数，用于处理客户端取消请求的操作；
+- `cancle_cb`为`CancelCallback`回调函数，用于处理客户端取消请求的操作，比如`Ctrl+C`中断进程等；
 - `accept_cb`为`AcceptedCallback`回调函数，用于处理客户端请求被接受后的操作。
 
 函数原型声明如下所示：
@@ -2762,16 +2795,26 @@ this->action_server_ = rclcpp_action::create_server<go2_tutorial_inter::action::
 ```c++
 GoalResponse goal_cb(const GoalUUID &uuid, std::shared_ptr<const go2_tutorial_inter::action::Nav::Goal> goal);
 
-CancelResponse cancle_ab(std::shared_ptr<ServerGoalHandle<go2_tutorial_inter::action::Nav>> server_goal_handler);
+CancelResponse cancle_cb(std::shared_ptr<ServerGoalHandle<go2_tutorial_inter::action::Nav>> server_goal_handler);
 
 void accept_cb(std::shared_ptr<ServerGoalHandle<go2_tutorial_inter::action::Nav>> server_goal_handler);
 ```
 
-注意：由于`current_pos_`为`geometry_msgs::msg::Point`类型，而通过查阅定义可知，`odom->pose.pose.position`的类型也为`geometry_msgs::msg::Point`，因此可以直接赋值，如下所示：
+其中`AcceptedCallback`回调函数一般为耗时操作，因此需要在该函数中开启一个新线程来处理导航任务：
+
+```c++
+std::thread(std::bind(&Go2NavServer::executable_cb, this, _1), server_goal_handler).detach();
+...
+void executable_cb(std::shared_ptr<ServerGoalHandle<go2_tutorial_inter::action::Nav>> server_goal_handler);
+```
+
+其中，子线程回调函数`executable_cb`用于处理导航任务，其接收形参`server_goal_handler`，通过该参数可以获取客户端发送的目标数据，并向客户端反馈导航状态。`detach()`函数用于将子线程与主线程分离，从而使得子线程可以独立运行。
+
+<!-- 注意：由于`current_pos_`为`geometry_msgs::msg::Point`类型，而通过查阅定义可知，`odom->pose.pose.position`的类型也为`geometry_msgs::msg::Point`，因此可以直接赋值，如下所示：
 
 ```c++
 this->current_pos_ = odom->pose.pose.position;
-```
+``` -->
 
 ##### 6.3.3.2 客户端节点实现
 
