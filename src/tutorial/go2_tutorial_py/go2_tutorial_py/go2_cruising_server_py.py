@@ -12,20 +12,24 @@ class Go2CruisingServer(Node):
     def __init__(self):
         super().__init__("go2_cruising_server_py")
         self.get_logger().info("Go2 Cruising Server node started!")
-        self.declare_parameter("vx", .0)
-        self.declare_parameter("vy", .0)
-        self.declare_parameter("vz", .0)
+        self.declare_parameter("vx", 0.0)
+        self.declare_parameter("vy", 0.0)
+        self.declare_parameter("vz", 0.0)
         self.current_point_ = Point()
         self.cru_srv_ = self.create_service(Cruising, "cruising_py", self.cru_cb)
         self.odom_sub_ = self.create_subscription(Odometry, "odom", self.odom_cb, 10)
-        self.param_client_ = self.create_client(SetParameters, "/go2_ctrl_py/set_parameters")
+        self.param_client_ = self.create_client(
+            SetParameters, "/go2_ctrl_py/set_parameters"
+        )
         while not self.param_client_.wait_for_service(timeout_sec=1.0):
             if not rclpy.ok():
                 return
             self.get_logger().info("Parameter Server connecting...")
         self.get_logger().info("Successfully connected to parameter server!")
 
-    def cru_cb(self, request: Cruising.Request, response: Cruising.Response) -> Cruising.Response:
+    def cru_cb(
+        self, request: Cruising.Request, response: Cruising.Response
+    ) -> Cruising.Response:
         flag = request.flag
         api_id = ROBOT_SPORT_API_IDS["STOPMOVE"]
         if flag != 0:
@@ -35,14 +39,33 @@ class Go2CruisingServer(Node):
             self.get_logger().info("Stop Cruising!")
             api_id = ROBOT_SPORT_API_IDS["STOPMOVE"]
         # 构造参数
-        p_api = Parameter(name="sport_api_id",
-                          value=ParameterValue(type=ParameterType.PARAMETER_INTEGER, integer_value=api_id))
-        p_vx = Parameter(name="vx", value=ParameterValue(type=ParameterType.PARAMETER_DOUBLE,
-                                                         double_value=self.get_parameter("vx").value))
-        p_vy = Parameter(name="vy", value=ParameterValue(type=ParameterType.PARAMETER_DOUBLE,
-                                                         double_value=self.get_parameter("vy").value))
-        p_vz = Parameter(name="vz", value=ParameterValue(type=ParameterType.PARAMETER_DOUBLE,
-                                                         double_value=self.get_parameter("vz").value))
+        p_api = Parameter(
+            name="sport_api_id",
+            value=ParameterValue(
+                type=ParameterType.PARAMETER_INTEGER, integer_value=api_id
+            ),
+        )
+        p_vx = Parameter(
+            name="vx",
+            value=ParameterValue(
+                type=ParameterType.PARAMETER_DOUBLE,
+                double_value=self.get_parameter("vx").value,
+            ),
+        )
+        p_vy = Parameter(
+            name="vy",
+            value=ParameterValue(
+                type=ParameterType.PARAMETER_DOUBLE,
+                double_value=self.get_parameter("vy").value,
+            ),
+        )
+        p_vz = Parameter(
+            name="vz",
+            value=ParameterValue(
+                type=ParameterType.PARAMETER_DOUBLE,
+                double_value=self.get_parameter("vz").value,
+            ),
+        )
         # 设置参数
         req = SetParameters.Request()
         req.parameters = [p_api, p_vx, p_vy, p_vz]
@@ -62,5 +85,5 @@ def main():
     rclpy.shutdown()
 
 
-if __name__ == '__main__':
+if __name__ == "__main__":
     main()

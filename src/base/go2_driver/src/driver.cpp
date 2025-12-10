@@ -56,8 +56,7 @@ public:
         low_state_sub_ = this->create_subscription<unitree_go::msg::LowState>(
             "/lf/lowstate",
             10,
-            std::bind(&Driver::low_state_cb, this, _1)
-        );
+            std::bind(&Driver::low_state_cb, this, _1));
     }
 
 private:
@@ -85,7 +84,7 @@ private:
         odom.header.stamp.sec = mode->stamp.sec;
         odom.header.stamp.nanosec = mode->stamp.nanosec;
         odom.header.frame_id = odom_frame_; // 里程计坐标系
-        odom.child_frame_id = base_frame_; // 机器人基坐标系
+        odom.child_frame_id = base_frame_;  // 机器人基坐标系
         // 位姿
         odom.pose.pose.position.x = mode->position[0];
         odom.pose.pose.position.y = mode->position[1];
@@ -135,14 +134,13 @@ private:
             "FL_hip_joint", "FL_thigh_joint", "FL_calf_joint",
             "FR_hip_joint", "FR_thigh_joint", "FR_calf_joint",
             "RL_hip_joint", "RL_thigh_joint", "RL_calf_joint",
-            "RR_hip_joint", "RR_thigh_joint", "RR_calf_joint"
-        };
+            "RR_hip_joint", "RR_thigh_joint", "RR_calf_joint"};
         // 各关节信息转换(遍历)
         for (size_t i = 0; i < 12; i++)
         {
-            auto motor = low_state->motor_state[i]; // 获取某个关节的所有信息
-            joint_state.position.push_back(motor.q); // position列表添加当前关节位置状态
-            joint_state.velocity.push_back(motor.dq); // velocity列表添加当前关节速度状态
+            auto motor = low_state->motor_state[i];      // 获取某个关节的所有信息
+            joint_state.position.push_back(motor.q);     // position列表添加当前关节位置状态
+            joint_state.velocity.push_back(motor.dq);    // velocity列表添加当前关节速度状态
             joint_state.effort.push_back(motor.tau_est); // effort列表添加当前关节力矩状态
         }
         // 关节消息发布
@@ -150,7 +148,7 @@ private:
     }
 };
 
-int main(const int argc, char** argv)
+int main(const int argc, char **argv)
 {
     rclcpp::init(argc, argv);
     rclcpp::spin(std::make_shared<Driver>());
