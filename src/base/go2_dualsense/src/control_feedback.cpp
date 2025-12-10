@@ -26,13 +26,12 @@ public:
             "/joy", 10, std::bind(&ControlFeedback::joy_callback, this, _1));
         this->twist_pub_ = this->create_publisher<geometry_msgs::msg::Twist>("cmd_vel", 10);
         this->sport_pub_ = this->create_publisher<unitree_api::msg::Request>("/api/sport/request", 10);
-        this->timer_=this->create_wall_timer(100ms, std::bind(&ControlFeedback::on_timer, this));
+        this->timer_ = this->create_wall_timer(100ms, std::bind(&ControlFeedback::on_timer, this));
         this->raw_axes.fill(0.0f);
         this->filter_axes.fill(0.0f);
         this->buttons.fill(0);
         this->filiter_initialized = false;
-        double dt = 1 / 10;
-        double fc = 2.0;
+        double dt = 0.1;
         double pi = 3.14159265358979323846;
         double tau = 1.0 / (2.0 * pi * this->cutoff_freq_);
         this->alpha_ = dt / (tau + dt);
@@ -48,7 +47,7 @@ private:
     float max_angular_speed_ = 1.7;
     std::array<float, 6> raw_axes;
     std::array<float, 6> filter_axes;
-    std::array<int32_t ,17> buttons;
+    std::array<int32_t, 17> buttons;
     bool filiter_initialized;
     double cutoff_freq_;
     double alpha_;
@@ -66,6 +65,11 @@ private:
         // std::array<int32_t, 17> buttons;
         // axes.fill(0.0f);
         // buttons.fill(0);
+        // 轴原始数据
+        // RCLCPP_INFO(this->get_logger(), "Joy Axes: [%.2f, %.2f, %.2f, %.2f, %.2f, %.2f]",
+        //             joy->axes[DS_JOY_ID_LX], joy->axes[DS_JOY_ID_LY],
+        //             joy->axes[DS_JOY_ID_RX], joy->axes[DS_JOY_ID_RY],
+        //             joy->axes[DS_JOY_ID_L2], joy->axes[DS_JOY_ID_R2]);
         // 设置死区
         for (int32_t i = 0; i < 6; i++)
         {
@@ -80,17 +84,22 @@ private:
             this->buttons[i] = joy->buttons[i];
         }
         // 初始化滤波值，防止初始时刻跳变过大
-        if (!filiter_initialized)
+        if (!this->filiter_initialized)
         {
             this->filter_axes = this->raw_axes;
             this->filiter_initialized = true;
         }
         return;
     }
+
     void on_timer()
     {
+        if (!this->filiter_initialized)
+        {
+            return;
+        }
         // 判断是否全为零
-        bool axes_all_zero = this->isAllZero(this->axes);
+        bool axes_all_zero = this->isAllZero(this->raw_axes);
         bool buttons_all_zero = this->isAllZero(this->buttons);
         if (axes_all_zero && buttons_all_zero)
         {

@@ -48,10 +48,10 @@ public:
     }
 
 private:
-    rclcpp::AsyncParametersClient::SharedPtr param_client_; // 参数客户端
+    rclcpp::AsyncParametersClient::SharedPtr param_client_;                 // 参数客户端
     rclcpp::Service<go2_tutorial_inter::srv::Cruising>::SharedPtr cru_srv_; // 服务器
-    rclcpp::Subscription<nav_msgs::msg::Odometry>::SharedPtr odom_sub_; // 里程计订阅器
-    geometry_msgs::msg::Point current_point_; // 机器人的当前位置
+    rclcpp::Subscription<nav_msgs::msg::Odometry>::SharedPtr odom_sub_;     // 里程计订阅器
+    geometry_msgs::msg::Point current_point_;                               // 机器人的当前位置
 
     void cru_cb(const go2_tutorial_inter::srv::Cruising_Request::SharedPtr request,
                 const go2_tutorial_inter::srv::Cruising_Response::SharedPtr response)
@@ -75,6 +75,7 @@ private:
             this->get_parameter("vx"),
             this->get_parameter("vy"),
             this->get_parameter("vz"),
+
         });
         // 2. 生成响应
         response->point = this->current_point_;
@@ -86,7 +87,7 @@ private:
     }
 };
 
-int main(const int argc, const char** argv)
+int main(const int argc, const char **argv)
 {
     rclcpp::init(argc, argv);
     rclcpp::spin(std::make_shared<Go2CruisingServer>());

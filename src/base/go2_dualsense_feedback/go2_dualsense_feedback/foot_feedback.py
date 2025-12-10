@@ -11,9 +11,9 @@ class FootFeedback(Node):
         self.get_logger().info("Foot feedback node started!")
         # 参数声明
         self.declare_parameter("timer_freq", 10)
-        self.declare_parameter("max_force", 100.0)
+        self.declare_parameter("max_force", 60.0)
         self.declare_parameter("cutoff_freq", 2.0)
-        self.declare_parameter("start_segment", 3)
+        self.declare_parameter("start_segment", 2)
         # 定时器频率
         self.timer_freq = self.get_parameter("timer_freq").value
         # 最大足端力
@@ -27,7 +27,7 @@ class FootFeedback(Node):
         # dualsense对象
         self.ds = dualsense
         # 定时器
-        self.timer = self.create_timer(self.timer_freq, self.on_timer)
+        self.timer = self.create_timer(1.0 / self.timer_freq, self.on_timer)
         # 原始足端力
         self.raw_foot_force = [0, 0, 0, 0]
         # 滤波后足端力
@@ -43,7 +43,7 @@ class FootFeedback(Node):
     def state_callback(self, state: LowState) -> None:
         # 获取足端力原始数据
         for i in range(len(self.raw_foot_force)):
-            self.raw_foot_force[i] = state.footForce[i]
+            self.raw_foot_force[i] = state.foot_force[i]
         if any(force < 0 for force in self.raw_foot_force):
             return None
 
@@ -62,8 +62,8 @@ class FootFeedback(Node):
                     self.raw_foot_force[i] - self.filter_foot_force[i])
 
         # Dualsense扳机反馈力映射
-        front_left_force = self.filter_foot_force[0]
-        front_right_force = self.filter_foot_force[1]
+        front_right_force = self.filter_foot_force[0]
+        front_left_force = self.filter_foot_force[1]
         # 力度截断
         front_left_force_clamped = max(0.0, min(front_left_force, self.max_force))
         front_right_force_clamped = max(0.0, min(front_right_force, self.max_force))
@@ -74,15 +74,16 @@ class FootFeedback(Node):
         left_trigger_force = 255 * left_trigger_strength
         right_trigger_force = 255 * right_trigger_strength
         # 设置扳机反馈力
-        self.ds.triggerL.setForce(self.start_segment, left_trigger_force)  # 参数1：起始位置(0-9)，参数2：力度(0-255)
-        self.ds.triggerR.setForce(self.start_segment, right_trigger_force)  # 参数1：起始位置(0-9)，参数2：力度(0-255)
-        self.get_logger().debug(
+        self.ds.triggerL.setForce(self.start_segment, int(left_trigger_force))  # 参数1：起始位置(0-9)，参数2：力度(0-255)
+        self.ds.triggerR.setForce(self.start_segment, int(right_trigger_force))  # 参数1：起始位置(0-9)，参数2：力度(0-255)
+        self.get_logger().info(
             f"raw={self.raw_foot_force}, filtered={self.filter_foot_force},\n "
             f"front_left_force={front_left_force:.1f}, strength={left_trigger_strength:.2f}\n"
             f"front_right_force={front_right_force:.1f}, strength={right_trigger_strength:.2f}\n"
             f"feedbackL={left_trigger_force}, feedbackR={right_trigger_force}\n"
             f"------------------------------------"
         )
+        # self.get_logger().info("feedbackL=%.2f" % front_left_force)
         return None
 
 
