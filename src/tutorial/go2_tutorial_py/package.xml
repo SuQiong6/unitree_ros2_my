@@ -13,6 +13,7 @@
     <depend>nav_msgs</depend>
     <depend>geometry_msgs</depend>
     <depend>go2_tutorial_inter</depend>
+    <depend>tf_transformations</depend>
     <exec_depend>ros2launch</exec_depend>
 
     <test_depend>ament_copyright</test_depend>

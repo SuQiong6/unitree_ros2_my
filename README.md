@@ -185,6 +185,12 @@
         - [6.3.3.3 编写 launch 和 params 文件](#6333-编写-launch-和-params-文件)
         - [6.3.3.4 编辑配置文件](#6334-编辑配置文件)
         - [6.3.3.5 编译并执行功能包](#6335-编译并执行功能包)
+      - [6.3.4 Python 导航案例实现](#634-python-导航案例实现)
+        - [6.3.4.1 服务端节点实现](#6341-服务端节点实现)
+        - [6.3.4.2 客户端节点实现](#6342-客户端节点实现)
+        - [6.3.4.3 编写 launch 和 params 文件](#6343-编写-launch-和-params-文件)
+        - [6.3.4.4 编辑配置文件](#6344-编辑配置文件)
+        - [6.3.4.5 编译并执行功能包](#6345-编译并执行功能包)
 
 ## 第一章 Go2 Pro 破解开启权限
 
@@ -415,6 +421,8 @@ ROS2 的通信机制基于发布-订阅模型(`Publish-Subscribe Model`)，其�
 ```bash
 rqt
 ```
+
+在 ROS2 中，对发布数据类型中的字段进行赋值并发送时，没有定义的字段会被自动初始化为默认值，例如数值类型会被初始化为 0，布尔类型会被初始化为 false，字符串类型会被初始化为空字符串，数组类型会被初始化为空数组。
 
 #### 3.1.4 服务(Service)
 
@@ -2433,9 +2441,9 @@ while (!param_client_->wait_for_service(1s))
     {
         return;
     }
-    RCLCPP_INFO(this->get_logger(), "Server connecting...");
+    RCLCPP_INFO(rclcpp::get_logger("rclcpp"), "Server connecting...");
 }
-RCLCPP_INFO(this->get_logger(), "Successfully connected to parameter server!");
+RCLCPP_INFO(rclcpp::get_logger("rclcpp"), "Successfully connected to parameter server!");
 ...
 // 向参数服务端节点注入参数
 this->param_client_->set_parameters({
@@ -2447,6 +2455,8 @@ this->param_client_->set_parameters({
 ```
 
 其中，在`go2_cruising_server`节点中也声明了`vx`、`vy`及`vz`参数，由于与`go2_ctrl`节点中的参数名称相同，因此可以直接通过`this->get_parameter("vx")`等方式获取参数值并注入；而`sport_api_id`参数则需要使用`rclcpp::Parameter`进行创建后注入。
+
+注意在客户端等待连接服务端时，使用了`rclcpp::get_logger("rclcpp")`而非`this->get_logger()`，这是因为该代码片段位于类的构造函数中，而此时`this`对象可能还未完全创建，因此使用`this->get_logger()`可能会造成空指针异常。
 
 ##### 6.2.3.2 客户端节点实现
 
@@ -2647,7 +2657,7 @@ entry_points = {
 
 ##### 6.3.1.1 案例简介
 
-需求：为了实现 Go2 的简单导航功能，开发一个基于 ROS2 的动作(`action`)通信程序。该程序允许客户端发送一个`geometry_msgs/Pose`类型数据到服务端，服务端会判断数据合法性，合法则控制机器人运动至指定位姿，并且在运动过程中还会以`10hz`的频率反馈与目标点的剩余距离及剩余偏航角到客户端，同时利用 PID 控制器调节速度。当剩余值小于某个阈值时，导航中止并返回机器人最终坐标。
+需求：为了实现 Go2 的简单导航功能，开发一个基于 ROS2 的动作(`action`)通信程序。该程序允许客户端发送一个`geometry_msgs/msgs/Pose`类型数据到服务端，服务端会判断数据合法性，合法则控制机器人运动至指定位姿，并且在运动过程中还会以`50hz`的频率反馈与目标点的剩余距离及剩余偏航角到客户端，同时利用 PID 控制器调节 Go2 速度。当剩余值小于某个阈值时，导航中止并返回机器人最终坐标。
 
 ##### 6.3.1.2 案例分析
 
@@ -2810,21 +2820,48 @@ void executable_cb(std::shared_ptr<ServerGoalHandle<go2_tutorial_inter::action::
 
 其中，子线程回调函数`executable_cb`用于处理导航任务，其接收形参`server_goal_handler`，通过该参数可以获取客户端发送的目标数据，并向客户端反馈导航状态。`detach()`函数用于将子线程与主线程分离，从而使得子线程可以独立运行。
 
-<!-- 注意：由于`current_pos_`为`geometry_msgs::msg::Point`类型，而通过查阅定义可知，`odom->pose.pose.position`的类型也为`geometry_msgs::msg::Point`，因此可以直接赋值，如下所示：
-
-```c++
-this->current_pos_ = odom->pose.pose.position;
-``` -->
+在服务端节点实现中，使用了 PID 控制器用于调节机器人速度，其实现代码如下所示，见[tools.hpp](./src/tutorial/go2_tutorial/include/toos.hpp)。
 
 ##### 6.3.3.2 客户端节点实现
 
 在功能包`go2_tutorial`的`src`目录下，新建并编辑 C++ 文件[go2_nav_client.cpp](./src/tutorial/go2_tutorial/src/go2_nav_client.cpp)。
 
+注意客户端节点类构造函数的写法：
+
+```c++
+Go2NavClient(const rclcpp::NodeOptions &options = rclcpp::NodeOptions()) : Node("go2_nav_client", options)
+```
+
+以及动作客户端对象的创建方式：
+
+```c++
+rclcpp_action::Client<go2_tutorial_inter::action::Nav>::SharedPtr action_client_;
+...
+this->action_client_ = rclcpp_action::create_client<go2_tutorial_inter::action::Nav>(this, "/nav");
+```
+
+其中`/nav`为在动作服务端节点中创建的动作服务器名称。
+
+针对动作服务端的三种状态(`GoalCallback`，`CancelCallback`，`AcceptedCallback`)，动作客户端需要对应的实现三个回调函数：
+
+```c++
+void goal_response_callback(std::shared_ptr<rclcpp_action::ClientGoalHandle<go2_tutorial_inter::action::Nav>> goal_handle);
+void feedback_callback(rclcpp_action::ClientGoalHandle<go2_tutorial_inter::action::Nav>::SharedPtr goal_handle,
+                           const std::shared_ptr<const go2_tutorial_inter::action::Nav::Feedback> feedback)；
+void result_callback(const rclcpp_action::ClientGoalHandle<go2_tutorial_inter::action::Nav>::WrappedResult &result)
+```
+
+其中：
+
+- `goal_response_callback`为目标值回调函数，用于处理服务端对目标请求的响应结果，比如请求被接受或拒绝等；
+- `feedback_callback`为连续反馈回调函数，用于处理服务端发送的连续反馈数据，比如剩余距离和偏航角等；
+- `result_callback`为最终结果回调函数，用于处理服务端发送的最终响应数据，比如机器人最终坐标等。
+
 ##### 6.3.3.3 编写 launch 和 params 文件
 
 在`launch`目录下，新建并编辑[go2_nav.launch.py](./src/tutorial/go2_tutorial/launch/go2_nav.launch.py)文件。
 
-在`params`目录下，新建并编辑[go2_nav_params.yaml](./src/tutorial/go2_tutorial/params/go2_nav_params.yaml)。
+在`params`目录下，新建并编辑[go2_nav_server_params.yaml](./src/tutorial/go2_tutorial/params/go2_nav_server_params.yaml)文件及[go2_nav_client_params.yaml](./src/tutorial/go2_tutorial/params/go2_nav_client_params.yaml)文件。
 
 ##### 6.3.3.4 编辑配置文件
 
@@ -2832,6 +2869,8 @@ this->current_pos_ = odom->pose.pose.position;
 
 ```xml
 <depend>rclcpp_action</depend>
+<depend>rcl_interfaces</depend>
+<depend>tf2</depend>
 ```
 
 在[CMakeLists.txt](./src/tutorial/go2_tutorial/CMakeLists.txt)中添加如下依赖：
@@ -2839,9 +2878,14 @@ this->current_pos_ = odom->pose.pose.position;
 ```cmake
 find_package(rclcpp_action REQUIRED)
 find_package(unitree_go REQUIRED)
+find_package(rcl_interfaces REQUIRED)
+find_package(tf2 REQUIRED)
 add_executable(go2_nav_server src/go2_nav_server.cpp)
 add_executable(go2_nav_client src/go2_nav_client.cpp)
 target_include_directories(go2_nav_server PUBLIC
+        $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include>
+        $<INSTALL_INTERFACE:include>)
+target_include_directories(go2_nav_client PUBLIC
         $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include>
         $<INSTALL_INTERFACE:include>)
 target_compile_features(go2_nav_server PUBLIC c_std_99 cxx_std_17)
@@ -2853,22 +2897,25 @@ ament_target_dependencies(
         "geometry_msgs"
         "go2_tutorial_inter"
         "rclcpp_action"
-        "unitree_go"
-        "unitree_api"
+        "tf2"
 )
 ament_target_dependencies(
         go2_nav_client
         "rclcpp"
-        "nav_msgs"
         "geometry_msgs"
         "go2_tutorial_inter"
         "rclcpp_action"
-        "unitree_go"
-        "unitree_api"
+        "tf2"
+        "rcl_interfaces"
 )
 install(TARGETS ... go2_nav_server go2_nav_client
         DESTINATION lib/${PROJECT_NAME})
 ```
+
+其中:
+
+- `rcl_interfaces`主要用于订阅参数服务端节点的参数变更事件，从而实现客户端参数的动态调整。
+- `tf2`主要用于位姿变换计算，比如将目标点从地图坐标系转换到机器人坐标系等。
 
 ##### 6.3.3.5 编译并执行功能包
 
@@ -2885,13 +2932,55 @@ source ./install/setup.bash
 ros2 launch go2_tutorial go2_nav.launch.py
 ```
 
-执行指令后，Go2 驱动启动，且导航服务就绪。
+执行指令后，Go2 驱动启动，且导航服务端和客户端就绪。
 
-在另一个终端中，执行如下指令测试客户端功能：
+在另一个终端中，执行如下指令修改客户端目标点参数：
 
 ```bash
 source ./install/setup.bash
-ros2 run go2_tutorial go2_nav_client 0.5
+rqt
 ```
 
 Go2 开始导航，并连续反馈剩余距离，到达目标点后会结束导航，并返回停止坐标。
+
+#### 6.3.4 Python 导航案例实现
+
+##### 6.3.4.1 服务端节点实现
+
+在功能包`go2_tutorial_py`的`go2_tutorial_py`目录下，新建并编辑[go2_nav_server_py.py](./src/tutorial/go2_tutorial_py/go2_tutorial_py/go2_nav_server_py.py)文件。
+
+##### 6.3.4.2 客户端节点实现
+
+在功能包`go2_tutorial_py`的`go2_tutorial_py`目录下，新建并编辑[go2_nav_client_py.py](./src/tutorial/go2_tutorial_py/go2_tutorial_py/go2_nav_client_py.py)文件。
+
+##### 6.3.4.3 编写 launch 和 params 文件
+
+在`launch`目录下，新建并编辑[go2_nav_py.launch.py](./src/tutorial/go2_tutorial_py/launch/go2_nav_py.launch.py)文件。
+
+在`params`目录下，新建并编辑[go2_nav_server_py_params.yaml](./src/tutorial/go2_tutorial_py/params/go2_nav_server_py_params.yaml)文件及[go2_nav_client_py_params.yaml](./src/tutorial/go2_tutorial_py/params/go2_nav_client_py_params.yaml)文件。
+
+##### 6.3.4.4 编辑配置文件
+
+在[package.xml](./src/tutorial/go2_tutorial_py/package.xml)中添加如下依赖：
+
+```xml
+<depend>tf_transformations</depend>
+```
+
+注意，Python 版本的 TF 库名称为`tf_transformations`，且不需要引用`rcl_interfaces`及`rclpy_action`，因为在 python 版本中，这两个库会被自动包含。
+
+在[setup.py](./src/tutorial/go2_tutorial_py/setup.py)中添加如下依赖：
+
+```python
+    entry_points={
+        "console_scripts": [
+            ...,
+            "go2_nav_server_py = go2_tutorial_py.go2_nav_server_py:main",
+            "go2_nav_client_py = go2_tutorial_py.go2_nav_client_py:main",
+        ],
+    },
+```
+
+##### 6.3.4.5 编译并执行功能包
+
+编译和执行同 C++ 实现[6.3.3.5 编译并执行功能包](#6335-编译并执行功能包)。

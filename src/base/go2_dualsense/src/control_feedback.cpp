@@ -44,9 +44,8 @@ public:
         // 滤波器初始化标志
         this->filiter_initialized = false;
         // 计算低通滤波系数alpha
-        double dt = 0.1;
-        double pi = 3.14159265358979323846;
-        double tau = 1.0 / (2.0 * pi * this->cutoff_freq_);
+        double dt = 0.1; // 定时器周期100ms
+        double tau = 1.0 / (2.0 * M_PI * this->cutoff_freq_);
         this->alpha_ = dt / (tau + dt);
         RCLCPP_INFO(this->get_logger(), "Low-pass alpha = %.4f", this->alpha_);
     }

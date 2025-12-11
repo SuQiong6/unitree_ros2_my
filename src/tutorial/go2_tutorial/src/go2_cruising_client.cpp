@@ -32,12 +32,12 @@ public:
         {
             if (!rclcpp::ok())
             {
-                RCLCPP_ERROR(this->get_logger(), "Connecting to server filed!");
+                RCLCPP_ERROR(rclcpp::get_logger("rclcpp"), "Connecting to server filed!");
                 return false;
             }
-            RCLCPP_INFO(this->get_logger(), "Connecting to server...");
+            RCLCPP_INFO(rclcpp::get_logger("rclcpp"), "Connecting to server...");
         }
-        RCLCPP_INFO(this->get_logger(), "Successfully connected to server!");
+        RCLCPP_INFO(rclcpp::get_logger("rclcpp"), "Successfully connected to server!");
         return true;
     }
 
@@ -56,13 +56,12 @@ private:
     rclcpp::Client<go2_tutorial_inter::srv::Cruising>::SharedPtr cru_client_;
 };
 
-
-bool isInteger(const std::string& s)
+bool isInteger(const std::string &s)
 {
     try
     {
         size_t idx;
-        std::stoi(s, &idx); // idx 记录成功转换的最后位置
+        std::stoi(s, &idx);     // idx 记录成功转换的最后位置
         return idx == s.size(); // 要求整个字符串都是数字
     }
     catch (...)
@@ -71,7 +70,7 @@ bool isInteger(const std::string& s)
     }
 }
 
-int main(const int argc, const char** argv)
+int main(const int argc, const char **argv)
 {
     // 判读数据是否合法
     if (argc != 2)

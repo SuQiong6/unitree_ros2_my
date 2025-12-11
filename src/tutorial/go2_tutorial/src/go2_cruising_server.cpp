@@ -33,19 +33,19 @@ public:
         this->odom_sub_ = this->create_subscription<nav_msgs::msg::Odometry>(
             "odom", 10, std::bind(&Go2CruisingServer::odom_cb, this, _1));
         // 创建远程参数客户端
-        this->param_client_ = std::make_shared<rclcpp::AsyncParametersClient>(this, "go2_ctrl");
+        this->param_client_ = std::make_shared<rclcpp::AsyncParametersClient>(this, "go2_twist_bridge");
         // 参数客户端连接到参数服务端节点
         while (!this->param_client_->wait_for_service(1s))
         {
             // 防止进入死循环，按Ctrl+C退出
             if (!rclcpp::ok())
             {
-                RCLCPP_ERROR(this->get_logger(), "Interrupted while waiting for the service. Exiting.");
+                RCLCPP_ERROR(rclcpp::get_logger("rclcpp"), "Interrupted while waiting for the service. Exiting.");
                 return;
             }
-            RCLCPP_INFO(this->get_logger(), "Parameter Server connecting...");
+            RCLCPP_INFO(rclcpp::get_logger("rclcpp"), "Parameter Server connecting...");
         }
-        RCLCPP_INFO(this->get_logger(), "Successfully connected to parameter server!");
+        RCLCPP_INFO(rclcpp::get_logger("rclcpp"), "Successfully connected to parameter server!");
     }
 
 private:

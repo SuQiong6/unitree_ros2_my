@@ -9,31 +9,33 @@ import os
 
 def generate_launch_description():
     go2_driver_pkg = get_package_share_directory("go2_driver")
-    go2_tutorial_pkg = get_package_share_directory("go2_tutorial")
+    # go2_tutorial_pkg = get_package_share_directory("go2_tutorial")
     # 包含驱动
     go2_driver = IncludeLaunchDescription(
         launch_description_source=PythonLaunchDescriptionSource(
             launch_file_path=os.path.join(go2_driver_pkg, "launch", "driver.launch.py")
         )
     )
-    # 包含巡航
-    go2_ctrl = IncludeLaunchDescription(
-        launch_description_source=PythonLaunchDescriptionSource(
-            launch_file_path=os.path.join(
-                go2_tutorial_pkg, "launch", "go2_ctrl.launch.py"
-            )
-        )
-    )
-    # 包含导航服务端(客户端单独启动)
+    # 包含导航服务端
     go2_nav_server = Node(
         package="go2_tutorial",
         executable="go2_nav_server",
-        # parameters=[os.path.join(go2_tutorial_pkg, "params", "go2_nav_params.yaml")],
+        # parameters=[
+        #     os.path.join(go2_tutorial_pkg, "params", "go2_nav_server_params.yaml")
+        # ],
+    )
+    # 包含导航客户端
+    go2_nav_client = Node(
+        package="go2_tutorial",
+        executable="go2_nav_client",
+        # parameters=[
+        #     os.path.join(go2_tutorial_pkg, "params", "go2_nav_client_params.yaml")
+        # ],
     )
     return LaunchDescription(
         [
             go2_driver,
-            go2_ctrl,
             go2_nav_server,
+            go2_nav_client,
         ]
     )

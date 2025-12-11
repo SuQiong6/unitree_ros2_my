@@ -17,7 +17,7 @@ using namespace std::placeholders;
 class TwistBridge : public rclcpp::Node
 {
 public:
-    TwistBridge() : Node("twist2request_node")
+    TwistBridge() : Node("go2_twist_bridge")
     {
         RCLCPP_INFO(this->get_logger(), "convert geometry_msgs/msg/Twist to unitre_api/msg/Request, and publish it.");
         // 声明参数
