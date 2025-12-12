@@ -16,6 +16,7 @@
 #include "go2_tutorial_inter/action/nav.hpp"
 #include "geometry_msgs/msg/pose.hpp"
 #include "rcl_interfaces/msg/parameter_event.hpp"
+#include "nav_msgs/msg/odometry.hpp"
 #include "toos.hpp"
 
 using namespace std::chrono_literals;
@@ -46,6 +47,8 @@ public:
         this->timer_ = this->create_wall_timer(100ms, std::bind(&Go2NavClient::on_timer, this));
         // 创建action客户端
         this->action_client_ = rclcpp_action::create_client<go2_tutorial_inter::action::Nav>(this, "/nav");
+        // 创建里程计订阅器
+        this->odom_pub_ = this->create_subscription<nav_msgs::msg::Odometry>("odom", 10, std::bind(&Go2NavClient::odom_cb, this, _1));
     }
     bool connetc_server()
     {
@@ -75,6 +78,9 @@ private:
     rclcpp_action::Client<go2_tutorial_inter::action::Nav>::SharedPtr action_client_;
     rclcpp::Subscription<rcl_interfaces::msg::ParameterEvent>::SharedPtr param_event_sub_;
     rclcpp::TimerBase::SharedPtr timer_;
+    rclcpp::Subscription<nav_msgs::msg::Odometry>::SharedPtr odom_pub_;
+    geometry_msgs::msg::Pose current_pose_;
+    // 定时器回调函数(判断参数变化并发送请求)
     void on_timer()
     {
         if (!this->isSetGoal())
@@ -87,13 +93,26 @@ private:
         // 重置运动标志位，避免重复发送请求
         this->moving_ = true;
     }
+    // 里程计回调函数(获取当前偏航角)
+    void odom_cb(nav_msgs::msg::Odometry::SharedPtr msg)
+    {
+        this->current_pose_ = msg->pose.pose;
+        return;
+    }
     void send_request()
     {
+        // 结合当前四元数计算目标偏航角
+        auto [roll, pitch, yaw] = getEulerFromQuat(this->current_pose_.orientation.x,
+                                                   this->current_pose_.orientation.y,
+                                                   this->current_pose_.orientation.z,
+                                                   this->current_pose_.orientation.w);
+        yaw = this->get_parameter("goal_yaw").as_double();
+        auto q = getQuatFromEuler(roll, pitch, yaw);
         // 组织目标请求
         go2_tutorial_inter::action::Nav::Goal goal;
         goal.goal.position.x = this->get_parameter("goal_x").as_double();
         goal.goal.position.y = this->get_parameter("goal_y").as_double();
-        // TODO: 四元数赋值
+        goal.goal.orientation = q;
         // 设置options
         rclcpp_action::Client<go2_tutorial_inter::action::Nav>::SendGoalOptions options;
         // 目标值回调函数
@@ -125,7 +144,7 @@ private:
                            const std::shared_ptr<const go2_tutorial_inter::action::Nav::Feedback> feedback)
     {
         (void)goal_handle;
-        RCLCPP_INFO(this->get_logger(), "Remaining distance = %.2f", feedback->remaining_distance);
+        RCLCPP_INFO(this->get_logger(), "Remaining distance = %.2f, yaw_err = %.2f", feedback->remaining_distance, feedback->remaining_yaw_error);
     }
     // 最终结果回调函数
     void result_callback(const rclcpp_action::ClientGoalHandle<go2_tutorial_inter::action::Nav>::WrappedResult &result)
@@ -133,9 +152,16 @@ private:
         switch (result.code)
         {
         case rclcpp_action::ResultCode::SUCCEEDED:
-            RCLCPP_INFO(this->get_logger(), "Final Position: (x: %.2f, y: %.2f)",
-                        result.result->final_pos.position.x, result.result->final_pos.position.y);
+        {
+            auto [roll, pitch, yaw] = getEulerFromQuat(
+                result.result->final_pos.orientation.x,
+                result.result->final_pos.orientation.y,
+                result.result->final_pos.orientation.z,
+                result.result->final_pos.orientation.w);
+            RCLCPP_INFO(this->get_logger(), "Final Pose: (x: %.2f, y: %.2f, yaw: %.2f)",
+                        result.result->final_pos.position.x, result.result->final_pos.position.y, yaw);
             break;
+        }
         case rclcpp_action::ResultCode::CANCELED:
             RCLCPP_WARN(this->get_logger(), "Goal was canceled");
             break;
@@ -156,6 +182,7 @@ private:
         {
             // 获取参数名
             const std::string &param_name = p.name;
+            // 根据参数名设置对应的修改标志位
             if (param_name == "goal_x")
             {
                 double v = p.value.double_value;

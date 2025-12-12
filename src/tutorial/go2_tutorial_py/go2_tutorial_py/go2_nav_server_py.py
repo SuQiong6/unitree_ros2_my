@@ -11,7 +11,7 @@ from .sport_model import ROBOT_SPORT_API_IDS
 class Go2NavServer(rclpy.node.Node):
     def _init__(self):
         super().__init__("go2_nav_server_py")
-        self.get_logger().info("Go2 Nav Server started.")
+        self.get_logger().info("Navigation Action Server Start!")
 
 
 def main():

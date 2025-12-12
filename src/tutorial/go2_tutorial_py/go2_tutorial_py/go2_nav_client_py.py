@@ -8,7 +8,7 @@ from go2_tutorial_inter.action import Nav
 class Go2NavClient(Node):
     def __init__(self):
         super().__init__("go2_nav_client")
-        self.get_logger().info("Go2 Nav Client started.")
+        self.get_logger().info("Navigation Action Client Start!")
 
 
 def main():

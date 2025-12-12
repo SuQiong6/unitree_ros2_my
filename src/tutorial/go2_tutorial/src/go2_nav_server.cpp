@@ -45,18 +45,22 @@ public:
         this->declare_parameter<double>("max_y", 20.0);
         this->declare_parameter<double>("max_z", 5.0);
         this->declare_parameter<double>("distance_pid_kp", 1.0);
-        this->declare_parameter<double>("distance_pid_ki", 0.0);
+        this->declare_parameter<double>("distance_pid_ki", 0.02);
         this->declare_parameter<double>("distance_pid_kd", 0.2);
-        this->declare_parameter<double>("linear_min_speed", 0.2);
+        this->declare_parameter<double>("linear_min_speed", 0.0);
         this->declare_parameter<double>("linear_max_speed", 0.7);
+        this->declare_parameter<double>("linear_intergral_limit", 15.0);
         this->declare_parameter<double>("yaw_pid_kp", 2.0);
-        this->declare_parameter<double>("yaw_pid_ki", 0.0);
+        this->declare_parameter<double>("yaw_pid_ki", 0.02);
         this->declare_parameter<double>("yaw_pid_kd", 0.1);
-        this->declare_parameter<double>("angular_min_speed", -1.7);
+        this->declare_parameter<double>("angular_min_speed", 0.0);
         this->declare_parameter<double>("angular_max_speed", 1.7);
+        this->declare_parameter<double>("angular_intergral_limit", 20.0);
         this->declare_parameter<double>("control_loop_hz", 50.0);
-        this->declare_parameter<double>("x_tolerance", 0.05);
-        this->declare_parameter<double>("y_tolerance", 0.05);
+        this->declare_parameter<double>("x_tolerance", 0.02);
+        this->declare_parameter<double>("y_tolerance", 0.02);
+        this->declare_parameter<double>("yaw_tolerance", 0.05);
+        this->declare_parameter<double>("yaw_weight", 0.5);
         // 获取参数
         this->max_obsulte_distance_[0] = this->get_parameter("max_x").as_double();
         this->max_obsulte_distance_[1] = this->get_parameter("max_y").as_double();
@@ -66,11 +70,18 @@ public:
         this->dist_pid_.kd = this->get_parameter("distance_pid_kd").as_double();
         this->dist_pid_.output_min = this->get_parameter("linear_min_speed").as_double();
         this->dist_pid_.output_max = this->get_parameter("linear_max_speed").as_double();
+        this->dist_pid_.i_min = -this->get_parameter("linear_intergral_limit").as_double();
+        this->dist_pid_.i_max = this->get_parameter("linear_intergral_limit").as_double();
         this->yaw_pid_.kp = this->get_parameter("yaw_pid_kp").as_double();
         this->yaw_pid_.ki = this->get_parameter("yaw_pid_ki").as_double();
         this->yaw_pid_.kd = this->get_parameter("yaw_pid_kd").as_double();
         this->yaw_pid_.output_min = this->get_parameter("angular_min_speed").as_double();
         this->yaw_pid_.output_max = this->get_parameter("angular_max_speed").as_double();
+        this->yaw_pid_.i_min = -this->get_parameter("angular_intergral_limit").as_double();
+        this->yaw_pid_.i_max = this->get_parameter("angular_intergral_limit").as_double();
+        // 初始化参数
+        this->goal_yaw_ = 0.0;
+        this->start_move_ = false;
         // 创建action服务端
         this->action_server_ = rclcpp_action::create_server<go2_tutorial_inter::action::Nav>(
             this,
@@ -114,6 +125,7 @@ private:
     PID dist_pid_;
     PID yaw_pid_;
     rclcpp::Time last_time_;
+    bool start_move_;
 
     // 处理客户端请求
     GoalResponse goal_cb(const GoalUUID &uuid, std::shared_ptr<const go2_tutorial_inter::action::Nav::Goal> goal)
@@ -125,7 +137,6 @@ private:
         goal_position[0] = goal->goal.position.x;
         goal_position[1] = goal->goal.position.y;
         goal_position[2] = goal->goal.position.z;
-        // TODO: 先只做了xy平面内的简单导航，后续可扩展z轴控制
         for (int i = 0; i < 2; i++)
         {
             if (std::abs(goal_position[i]) > this->max_obsulte_distance_[i])
@@ -194,6 +205,11 @@ private:
             odom->pose.pose.orientation.z,
             odom->pose.pose.orientation.w);
         this->curent_yaw_ = yaw;
+        if (!this->start_move_)
+        {
+            RCLCPP_INFO(this->get_logger(), "Current Position: [x: %.2f, y: %.2f, z: %.2f], Yaw: %.2f",
+                        this->current_pos_.x, this->current_pos_.y, this->current_pos_.z, this->curent_yaw_);
+        }
         return;
     }
     void stop_move()
@@ -210,12 +226,16 @@ private:
         // 重置PID控制器
         this->dist_pid_.reset();
         this->yaw_pid_.reset();
+        // 停止运动标志
+        this->start_move_ = false;
         return;
     }
     void start_move()
     {
         // 注入参数，允许Go2运动
         this->param_client_->set_parameters({rclcpp::Parameter("movable", true)});
+        // 开始运动标志
+        this->start_move_ = true;
         return;
     }
     // 请求处理子线程回调函数
@@ -243,8 +263,10 @@ private:
             double remain_dist = compute_distance(server_goal_handle->get_goal()->goal.position, this->current_pos_);
             double x_err = server_goal_handle->get_goal()->goal.position.x - this->current_pos_.x;
             double y_err = server_goal_handle->get_goal()->goal.position.y - this->current_pos_.y;
+            double yaw_err = normAngle(this->goal_yaw_ - this->curent_yaw_);
             // 发布剩余距离反馈
             feedback->remaining_distance = remain_dist;
+            feedback->remaining_yaw_error = yaw_err;
             server_goal_handle->publish_feedback(feedback);
             // 循环退出条件判断:
             // 1.1 客户端取消请求
@@ -262,15 +284,28 @@ private:
             // 1.2 到达目标位置(剩余距离小于阈值)
             bool x_reached = (std::abs(x_err) <= this->get_parameter("x_tolerance").as_double());
             bool y_reached = (std::abs(y_err) <= this->get_parameter("y_tolerance").as_double());
-            if (x_reached && y_reached)
+            bool yaw_reached = (std::abs(yaw_err)) <= this->get_parameter("yaw_tolerance").as_double();
+            if (x_reached && y_reached && yaw_reached)
             {
-                RCLCPP_INFO(this->get_logger(), " Goal reached, x_err=%.3f, y_err=%.3f", x_err, y_err);
+                RCLCPP_INFO(this->get_logger(), " Goal reached, x_err=%.3f, y_err=%.3f, yaw_err=%.3f", x_err, y_err, yaw_err);
                 this->stop_move();
                 break;
             }
             // 1.3 PID控制速度并发布
-            // TODO: 目前只实现了位置控制，后续可扩展姿态控制
             geometry_msgs::msg::Twist vel_msg;
+            vel_msg.angular.z = this->get_parameter("vyaw").as_double();
+            double ang_vel = yaw_pid_.compute(yaw_err, dt);
+            // 判断如果偏航角误差较大，则优先进行角度调整
+            if (!yaw_reached && (std::abs(yaw_err) > this->get_parameter("yaw_weight").as_double()))
+            {
+                vel_msg.linear.x = 0.0;
+                vel_msg.linear.y = 0.0;
+                vel_msg.angular.z = ang_vel;
+                RCLCPP_INFO(this->get_logger(), " yaw_err=%.3f, vel_yaw=%.3f ", yaw_err, vel_msg.angular.z);
+                this->twist_pub_->publish(vel_msg);
+                rate.sleep();
+                continue;
+            }
             vel_msg.linear.x = this->get_parameter("vx").as_double();
             vel_msg.linear.y = this->get_parameter("vy").as_double();
             if (!x_reached)
@@ -290,6 +325,15 @@ private:
             else
             {
                 vel_msg.linear.y = 0.0;
+            }
+            if (!yaw_reached)
+            {
+                vel_msg.angular.z = ang_vel;
+                RCLCPP_INFO(this->get_logger(), " yaw_err=%.3f, vel_yaw=%.3f", yaw_err, vel_msg.angular.z);
+            }
+            else
+            {
+                vel_msg.angular.z = 0.0;
             }
             this->twist_pub_->publish(vel_msg);
             rate.sleep();

@@ -83,6 +83,7 @@ ament_target_dependencies(
 ament_target_dependencies(
         go2_nav_client
         "rclcpp"
+        "nav_msgs"
         "geometry_msgs"
         "go2_tutorial_inter"
         "rclcpp_action"

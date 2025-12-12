@@ -13,9 +13,9 @@ namespace tools
 {
     struct PID
     {
-        double kp;
-        double ki;
-        double kd;
+        double kp; // 比例(快速响应，但会有稳态误差)
+        double ki; // 积分(防止速度过小导致无法到达目标，但是过大会导致超调和震荡)
+        double kd; // 微分(防止超调和震荡，但会放大噪声)
         double integral = 0.0;
         double prev_error = 0.0;
         bool has_prev = false;
@@ -29,13 +29,13 @@ namespace tools
             {
                 dt = 1e-3; // 防止间隔时间为0或负数
             }
-            // 积分
+            // 限制积分
             integral += error * dt;
             if (integral > i_max)
                 integral = i_max;
             if (integral < i_min)
                 integral = i_min;
-            // 微分
+            // 计算微分
             double derivative = 0.0;
             if (has_prev)
             {
@@ -76,7 +76,7 @@ namespace tools
         }
     };
 
-    // 从四元数计算偏航角
+    // 从四元数计算欧拉角
     inline std::tuple<double, double, double> getEulerFromQuat(double x, double y, double z, double w)
     {
         tf2::Quaternion q(x, y, z, w);
