@@ -13,6 +13,7 @@
     - [2.1.2 安装依赖](#212-安装依赖)
     - [2.1.3 安装 unitree\_sdk2](#213-安装-unitree_sdk2)
     - [2.2 网络配置](#22-网络配置)
+    - [2.3 本仓库安装](#23-本仓库安装)
   - [第三章 Go2 开发实例(高层运动控制)](#第三章-go2-开发实例高层运动控制)
     - [3.1 ROS2 基本概念](#31-ros2-基本概念)
     - [3.1.1 节点(Node)](#311-节点node)
@@ -387,6 +388,14 @@ sudo vim ~/.bashrc
 ## Init Go2 START ##
 source ~/unitree_ros2/setup.sh
 ## Init Go2 END ##
+```
+
+### 2.3 本仓库安装
+
+安装本仓库中其他功能包前，需安装[tools](./src/tools)下的各个依赖工具包。例如：
+
+```bash
+colcon build --package-select pid
 ```
 
 ## 第三章 Go2 开发实例(高层运动控制)

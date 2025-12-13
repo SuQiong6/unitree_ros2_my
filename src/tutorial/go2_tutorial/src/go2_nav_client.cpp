@@ -47,7 +47,7 @@ public:
         // 创建action客户端
         this->action_client_ = rclcpp_action::create_client<go2_tutorial_inter::action::Nav>(this, "/nav");
         // 创建里程计订阅器
-        this->odom_pub_ = this->create_subscription<nav_msgs::msg::Odometry>("odom", 10, std::bind(&Go2NavClient::odom_cb, this, _1));
+        this->odom_sub_ = this->create_subscription<nav_msgs::msg::Odometry>("odom", 10, std::bind(&Go2NavClient::odom_cb, this, _1));
     }
     bool connetc_server()
     {
@@ -77,7 +77,7 @@ private:
     rclcpp_action::Client<go2_tutorial_inter::action::Nav>::SharedPtr action_client_;
     rclcpp::Subscription<rcl_interfaces::msg::ParameterEvent>::SharedPtr param_event_sub_;
     rclcpp::TimerBase::SharedPtr timer_;
-    rclcpp::Subscription<nav_msgs::msg::Odometry>::SharedPtr odom_pub_;
+    rclcpp::Subscription<nav_msgs::msg::Odometry>::SharedPtr odom_sub_;
     geometry_msgs::msg::Pose current_pose_;
     // 定时器回调函数(判断参数变化并发送请求)
     void on_timer()
@@ -159,6 +159,7 @@ private:
                 result.result->final_pos.orientation.w);
             RCLCPP_INFO(this->get_logger(), "Final Pose: (x: %.2f, y: %.2f, yaw: %.2f)",
                         result.result->final_pos.position.x, result.result->final_pos.position.y, yaw);
+            this->reset();
             break;
         }
         case rclcpp_action::ResultCode::CANCELED:

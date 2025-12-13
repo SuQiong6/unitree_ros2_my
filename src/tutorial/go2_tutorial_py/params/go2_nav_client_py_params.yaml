@@ -1,0 +1,7 @@
+/**:
+  ros__parameters:
+    goal_x: 0.0
+    goal_y: 0.0
+    goal_yaw: 0.0
+    start_move: false
+    use_sim_time: false

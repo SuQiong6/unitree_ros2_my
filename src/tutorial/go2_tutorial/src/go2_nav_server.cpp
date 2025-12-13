@@ -22,7 +22,6 @@
 #include "nav_msgs/msg/odometry.hpp"
 #include "go2_tutorial_inter/action/nav.hpp"
 #include "geometry_msgs/msg/pose.hpp"
-#include "sport_model.hpp"
 #include "geometry_msgs/msg/twist.hpp"
 #include "pid/pid.hpp"
 #include "math_compute/euler_quaternion.hpp"
