@@ -14,6 +14,8 @@
     <depend>unitree_api</depend>
     <depend>nav_masgs</depend>
     <depend>tf2</depend>
+    <depend>pid</depend>
+    <depend>math_compute</depend>
     <depend>rcl_interfaces</depend>
     <depend>go2_tutorial_inter</depend>
     <exec_depend>ros2launch</exec_depend>

@@ -15,6 +15,8 @@ find_package(nav_msgs REQUIRED)
 find_package(go2_tutorial_inter REQUIRED)
 find_package(tf2 REQUIRED)
 find_package(rcl_interfaces REQUIRED)
+find_package(pid REQUIRED)
+find_package(math_compute REQUIRED)
 
 add_executable(go2_ctrl src/go2_ctrl.cpp)
 add_executable(go2_state src/go2_state.cpp)
@@ -79,6 +81,8 @@ ament_target_dependencies(
         "go2_tutorial_inter"
         "rclcpp_action"
         "tf2"
+        "pid"
+        "math_compute"
 )
 ament_target_dependencies(
         go2_nav_client
@@ -89,6 +93,7 @@ ament_target_dependencies(
         "rclcpp_action"
         "tf2"
         "rcl_interfaces"
+        "math_compute"
 )
 
 

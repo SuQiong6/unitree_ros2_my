@@ -17,11 +17,10 @@
 #include "geometry_msgs/msg/pose.hpp"
 #include "rcl_interfaces/msg/parameter_event.hpp"
 #include "nav_msgs/msg/odometry.hpp"
-#include "toos.hpp"
+#include "math_compute/euler_quaternion.hpp"
 
 using namespace std::chrono_literals;
 using namespace std::placeholders;
-using namespace tools;
 
 class Go2NavClient : public rclcpp::Node
 {
@@ -102,12 +101,12 @@ private:
     void send_request()
     {
         // 结合当前四元数计算目标偏航角
-        auto [roll, pitch, yaw] = getEulerFromQuat(this->current_pose_.orientation.x,
-                                                   this->current_pose_.orientation.y,
-                                                   this->current_pose_.orientation.z,
-                                                   this->current_pose_.orientation.w);
+        auto [roll, pitch, yaw] = math_compute::EulerQuaternion::getEulerFromQuat(this->current_pose_.orientation.x,
+                                                                                  this->current_pose_.orientation.y,
+                                                                                  this->current_pose_.orientation.z,
+                                                                                  this->current_pose_.orientation.w);
         yaw = this->get_parameter("goal_yaw").as_double();
-        auto q = getQuatFromEuler(roll, pitch, yaw);
+        auto q = math_compute::EulerQuaternion::getQuatFromEuler(roll, pitch, yaw);
         // 组织目标请求
         go2_tutorial_inter::action::Nav::Goal goal;
         goal.goal.position.x = this->get_parameter("goal_x").as_double();
@@ -153,7 +152,7 @@ private:
         {
         case rclcpp_action::ResultCode::SUCCEEDED:
         {
-            auto [roll, pitch, yaw] = getEulerFromQuat(
+            auto [roll, pitch, yaw] = math_compute::EulerQuaternion::getEulerFromQuat(
                 result.result->final_pos.orientation.x,
                 result.result->final_pos.orientation.y,
                 result.result->final_pos.orientation.z,

@@ -24,12 +24,13 @@
 #include "geometry_msgs/msg/pose.hpp"
 #include "sport_model.hpp"
 #include "geometry_msgs/msg/twist.hpp"
-#include "toos.hpp"
+#include "pid/pid.hpp"
+#include "math_compute/euler_quaternion.hpp"
+#include "math_compute/distance_angle_compute.hpp"
 
 using namespace rclcpp_action;
 using namespace std::placeholders;
 using namespace std::chrono_literals;
-using namespace tools;
 
 class Go2NavServer : public rclcpp::Node
 {
@@ -38,9 +39,9 @@ public:
     {
         RCLCPP_INFO(this->get_logger(), "Navigation Action Server Start!");
         // 参数声明
-        this->declare_parameter<double>("vx", 0.0);
-        this->declare_parameter<double>("vy", 0.0);
-        this->declare_parameter<double>("vyaw", 0.0);
+        this->declare_parameter<double>("vx_init", 0.0);
+        this->declare_parameter<double>("vy_init", 0.0);
+        this->declare_parameter<double>("vyaw_init", 0.0);
         this->declare_parameter<double>("max_x", 20.0);
         this->declare_parameter<double>("max_y", 20.0);
         this->declare_parameter<double>("max_z", 5.0);
@@ -51,7 +52,7 @@ public:
         this->declare_parameter<double>("linear_max_speed", 0.7);
         this->declare_parameter<double>("linear_intergral_limit", 15.0);
         this->declare_parameter<double>("yaw_pid_kp", 2.0);
-        this->declare_parameter<double>("yaw_pid_ki", 0.02);
+        this->declare_parameter<double>("yaw_pid_ki", 0.04);
         this->declare_parameter<double>("yaw_pid_kd", 0.1);
         this->declare_parameter<double>("angular_min_speed", 0.0);
         this->declare_parameter<double>("angular_max_speed", 1.7);
@@ -59,9 +60,12 @@ public:
         this->declare_parameter<double>("control_loop_hz", 50.0);
         this->declare_parameter<double>("x_tolerance", 0.02);
         this->declare_parameter<double>("y_tolerance", 0.02);
-        this->declare_parameter<double>("yaw_tolerance", 0.05);
-        this->declare_parameter<double>("yaw_weight", 0.5);
+        this->declare_parameter<double>("yaw_tolerance", 0.03);
+        this->declare_parameter<double>("yaw_start_weight", 0.5);
         // 获取参数
+        this->vx_init_ = this->get_parameter("vx_init").as_double();
+        this->vy_init_ = this->get_parameter("vy_init").as_double();
+        this->vyaw_init_ = this->get_parameter("vyaw_init").as_double();
         this->max_obsulte_distance_[0] = this->get_parameter("max_x").as_double();
         this->max_obsulte_distance_[1] = this->get_parameter("max_y").as_double();
         this->max_obsulte_distance_[2] = this->get_parameter("max_z").as_double();
@@ -79,6 +83,11 @@ public:
         this->yaw_pid_.output_max = this->get_parameter("angular_max_speed").as_double();
         this->yaw_pid_.i_min = -this->get_parameter("angular_intergral_limit").as_double();
         this->yaw_pid_.i_max = this->get_parameter("angular_intergral_limit").as_double();
+        this->control_loop_hz_ = this->get_parameter("control_loop_hz").as_double();
+        this->x_tolerance_ = this->get_parameter("x_tolerance").as_double();
+        this->y_tolerance_ = this->get_parameter("y_tolerance").as_double();
+        this->yaw_tolerance_ = this->get_parameter("yaw_tolerance").as_double();
+        this->yaw_start_weight_ = this->get_parameter("yaw_start_weight").as_double();
         // 初始化参数
         this->goal_yaw_ = 0.0;
         this->start_move_ = false;
@@ -114,18 +123,26 @@ private:
     rclcpp::AsyncParametersClient::SharedPtr param_client_;
     rclcpp_action::Server<go2_tutorial_inter::action::Nav>::SharedPtr action_server_;
     rclcpp::Publisher<geometry_msgs::msg::Twist>::SharedPtr twist_pub_;
+    rclcpp::Time last_time_;
     geometry_msgs::msg::Point start_pos_;
     geometry_msgs::msg::Point current_pos_;
+    geometry_msgs::msg::Quaternion current_quat_;
+    pid::PID dist_pid_;
+    pid::PID yaw_pid_;
+    bool start_move_;
     double start_yaw_;
     double curent_yaw_;
-    geometry_msgs::msg::Quaternion current_quat_;
     double max_obsulte_distance_[3];
     double goal_position_[3];
     double goal_yaw_;
-    PID dist_pid_;
-    PID yaw_pid_;
-    rclcpp::Time last_time_;
-    bool start_move_;
+    double yaw_start_weight_;
+    double control_loop_hz_;
+    double x_tolerance_;
+    double y_tolerance_;
+    double yaw_tolerance_;
+    double vx_init_;
+    double vy_init_;
+    double vyaw_init_;
 
     // 处理客户端请求
     GoalResponse goal_cb(const GoalUUID &uuid, std::shared_ptr<const go2_tutorial_inter::action::Nav::Goal> goal)
@@ -157,7 +174,7 @@ private:
         // 合法则控制Go2运动至目标位姿
         this->start_pos_ = this->current_pos_;
         this->start_yaw_ = this->curent_yaw_;
-        auto [roll, pitch, yaw] = getEulerFromQuat(
+        auto [roll, pitch, yaw] = math_compute::EulerQuaternion::getEulerFromQuat(
             goal->goal.orientation.x,
             goal->goal.orientation.y,
             goal->goal.orientation.z,
@@ -199,11 +216,11 @@ private:
         // 获取机器人当前在odom坐标系下的姿态四元数
         this->current_quat_ = odom->pose.pose.orientation;
         // 获取机器人当前在odom坐标系下的姿态偏航角
-        auto [roll, pitch, yaw] = getEulerFromQuat(
-            odom->pose.pose.orientation.x,
-            odom->pose.pose.orientation.y,
-            odom->pose.pose.orientation.z,
-            odom->pose.pose.orientation.w);
+        auto [roll, pitch, yaw] = math_compute::EulerQuaternion::getEulerFromQuat(
+            this->current_quat_.x,
+            this->current_quat_.y,
+            this->current_quat_.z,
+            this->current_quat_.w);
         this->curent_yaw_ = yaw;
         if (!this->start_move_)
         {
@@ -245,7 +262,7 @@ private:
         auto feedback = std::make_shared<go2_tutorial_inter::action::Nav::Feedback>(); // 反馈消息
         auto result = std::make_shared<go2_tutorial_inter::action::Nav::Result>();     // 最终结果消息
         // 1 生成连续反馈
-        rclcpp::Rate rate(this->get_parameter("control_loop_hz").as_double()); // 反馈频率
+        rclcpp::Rate rate(this->control_loop_hz_); // 反馈频率
         rclcpp::Time last_time = this->now();
         // 控制循环
         while (rclcpp::ok())
@@ -260,10 +277,10 @@ private:
                 continue;
             }
             // 计算剩余距离
-            double remain_dist = compute_distance(server_goal_handle->get_goal()->goal.position, this->current_pos_);
+            double remain_dist = math_compute::DistanceAngleCompute::compute_distance(server_goal_handle->get_goal()->goal.position, this->current_pos_);
             double x_err = server_goal_handle->get_goal()->goal.position.x - this->current_pos_.x;
             double y_err = server_goal_handle->get_goal()->goal.position.y - this->current_pos_.y;
-            double yaw_err = normAngle(this->goal_yaw_ - this->curent_yaw_);
+            double yaw_err = math_compute::DistanceAngleCompute::normAngle(this->goal_yaw_ - this->curent_yaw_);
             // 发布剩余距离反馈
             feedback->remaining_distance = remain_dist;
             feedback->remaining_yaw_error = yaw_err;
@@ -282,9 +299,9 @@ private:
                 return;
             }
             // 1.2 到达目标位置(剩余距离小于阈值)
-            bool x_reached = (std::abs(x_err) <= this->get_parameter("x_tolerance").as_double());
-            bool y_reached = (std::abs(y_err) <= this->get_parameter("y_tolerance").as_double());
-            bool yaw_reached = (std::abs(yaw_err)) <= this->get_parameter("yaw_tolerance").as_double();
+            bool x_reached = (std::abs(x_err) <= this->x_tolerance_);
+            bool y_reached = (std::abs(y_err) <= this->y_tolerance_);
+            bool yaw_reached = (std::abs(yaw_err) <= this->yaw_tolerance_);
             if (x_reached && y_reached && yaw_reached)
             {
                 RCLCPP_INFO(this->get_logger(), " Goal reached, x_err=%.3f, y_err=%.3f, yaw_err=%.3f", x_err, y_err, yaw_err);
@@ -293,10 +310,10 @@ private:
             }
             // 1.3 PID控制速度并发布
             geometry_msgs::msg::Twist vel_msg;
-            vel_msg.angular.z = this->get_parameter("vyaw").as_double();
+            vel_msg.angular.z = this->vyaw_init_;
             double ang_vel = yaw_pid_.compute(yaw_err, dt);
             // 判断如果偏航角误差较大，则优先进行角度调整
-            if (!yaw_reached && (std::abs(yaw_err) > this->get_parameter("yaw_weight").as_double()))
+            if (!yaw_reached && (std::abs(yaw_err) >= this->yaw_start_weight_))
             {
                 vel_msg.linear.x = 0.0;
                 vel_msg.linear.y = 0.0;
@@ -306,8 +323,8 @@ private:
                 rate.sleep();
                 continue;
             }
-            vel_msg.linear.x = this->get_parameter("vx").as_double();
-            vel_msg.linear.y = this->get_parameter("vy").as_double();
+            vel_msg.linear.x = this->vx_init_;
+            vel_msg.linear.y = this->vy_init_;
             if (!x_reached)
             {
                 vel_msg.linear.x = dist_pid_.compute(x_err, dt);
@@ -341,8 +358,10 @@ private:
         // 2. 生成最终结果
         if (rclcpp::ok())
         {
+            // 设置最终结果
             result->final_pos.position = this->current_pos_;
             result->final_pos.orientation = this->current_quat_;
+            // 响应成功结果
             server_goal_handle->succeed(result);
         }
     }
