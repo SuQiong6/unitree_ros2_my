@@ -287,10 +287,56 @@ cd /unitree/dev/go2_firmware_tools
 git clone https://github.com/unitreerobotics/unitree_ros2
 ```
 
+首先取消`~/.bashrc`中的 ROS2 环境变量配置:
+
+```bash
+vim ~/.bashrc
+```
+
+注释掉如下内容:
+
+```text
+#source /opt/ros/humble/setup.bash
+```
+
+进入如下目录：
+
+```bash
+cd ~/unitree_ros2/cyclonedds_ws/src
+```
+
+下载并编译`cyclonedds`仓库：
+
+```bash
+git clone https://github.com/ros2/rmw_cyclonedds -b humble
+git clone https://github.com/eclipse-cyclonedds/cyclonedds -b releases/0.10.x
+cd ..
+colcon build --packages-select cyclonedds
+```
+
+编译所有功能包：
+
+```bash
+source /opt/ros/humble/setup.bash
+colcon build
+```
+
 其中包含`cyclonedds_ws`和`example`两个子级文件夹：
 
 - `cyclonedds_ws`：编译和安装 Go2 机器人 ROS2 msg 的工作空间，在子文件夹`cyclonedds_ws/unitree/unitree_go`和`cyclonedds_ws/unitree/unitree_api`中定义了 Go2 状态获取和控制相关的 ROS2 msg。
 - `example`：Go2 机器人 ROS2 下的官方例程。
+
+恢复`~/.bashrc`中的 ROS2 环境变量配置:
+
+```bash
+vim ~/.bashrc
+```
+
+取消注释如下内容:
+
+```text
+source /opt/ros/humble/setup.bash
+```
 
 ### 2.1.2 安装依赖
 
