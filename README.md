@@ -201,7 +201,6 @@
       - [7.1.5 Mid360 ROS2 驱动配置](#715-mid360-ros2-驱动配置)
       - [7.1.6 驱动编译](#716-驱动编译)
       - [7.1.7 Mid360 点云数据测试](#717-mid360-点云数据测试)
-    - [7.2 Fast-LIO2 安装与配置](#72-fast-lio2-安装与配置)
 
 ## 第一章 Go2 Pro 破解开启权限
 
@@ -3240,5 +3239,3 @@ ros2 launch livox_ros_driver2 rviz_MID360_launch.py
 <p align="center">
    <img src="readme_image/17.png" alt="Mid360点云数据" style="width: 80%">
 </p>
-
-### 7.2 Fast-LIO2 安装与配置
