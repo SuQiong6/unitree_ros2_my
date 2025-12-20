@@ -200,7 +200,16 @@
       - [7.1.4 Mid360 网络连接配置](#714-mid360-网络连接配置)
       - [7.1.5 Mid360 ROS2 驱动配置](#715-mid360-ros2-驱动配置)
       - [7.1.6 驱动编译](#716-驱动编译)
+      - [7.1.7 配置 Livox ROS2 系统环境变量](#717-配置-livox-ros2-系统环境变量)
       - [7.1.7 Mid360 点云数据测试](#717-mid360-点云数据测试)
+    - [7.2 基于 FastLIO2 的激光雷达建图](#72-基于-fastlio2-的激光雷达建图)
+      - [7.2.1 FastLIO2 仓库下载](#721-fastlio2-仓库下载)
+      - [7.2.2 配置 Eigen](#722-配置-eigen)
+      - [7.2.3 配置 PCL](#723-配置-pcl)
+      - [7.2.4 配置 Sophus](#724-配置-sophus)
+      - [7.2.5 配置 GTSAM](#725-配置-gtsam)
+      - [7.2.6 FastLIO2 ROS2 适配版本编译](#726-fastlio2-ros2-适配版本编译)
+      - [7.2.7 FastLIO2 点云建图测试](#727-fastlio2-点云建图测试)
 
 ## 第一章 Go2 Pro 破解开启权限
 
@@ -3078,9 +3087,9 @@ sudo make install
 在`~/.bashrc`中配置 Livox SDK2 环境变量：
 
 ```text
-## Livox Driver initialize START ##
+## Livox SDK2 START ##
 export LD_LIBRARY_PATH=${LD_LIBRARY_PATH}:/usr/local/lib
-## Livox Driver initialize END
+## Livox SDK2 END ##
 ```
 
 #### 7.1.2 Mid360 ROS2 驱动安装
@@ -3106,7 +3115,7 @@ source /opt/ros/humble/setup.sh
 
 #### 7.1.4 Mid360 网络连接配置
 
-首先将连接 Mid360 的网卡设置为静态 IP。在上述内容中为了连接 Go2，已经将网卡网段设置为`192.168.123.222`。由于 Mid360 默认 IP 地址为`192.168.1.103`，为了使 LivoxViewer2 能够连接到 Mid360，需要将网卡 IP 地址修改为`192.168.1.222`，子网掩码为`255.255.255.0`。重新连接网卡后，打开 LivoxViewer2 软件，点击左上角的`Connect`按钮，选择`Mid-360`，然后点击`Connect`按钮，即可连接 Mid360。
+首先将连接 Mid360 的网卡设置为静态 IP。在上述内容中为了连接 Go2，已经将网卡网段设置为`192.168.123.222`。由于 Mid360 默认 IP 地址为`192.168.1.103`，为了使 LivoxViewer2 能够连接到 Mid360，需要将网卡 IP 地址修改至`192.168.1.xxx`网段，子网掩码为`255.255.255.0`。重新连接网卡后，打开 LivoxViewer2 软件，点击左上角的`Connect`按钮，选择`Mid-360`，然后点击`Connect`按钮，即可连接 Mid360。
 
 在`settings`中，修改 Mid360 的网络配置，如下图所示：
 
@@ -3207,6 +3216,8 @@ cmdline_bd_code = 'livox0000000001'
 
 其中：
 
+<a id="mid360_ros2_driver_parameters_table"></a>
+
 |                参数                 | 数据类型 | 描述                                                                                                                |    初始值     |
 | :---------------------------------: | :------: | ------------------------------------------------------------------------------------------------------------------- | :-----------: |
 |                `ip`                 | `String` | 雷达 IP 地址                                                                                                        | 192.168.1.100 |
@@ -3221,6 +3232,17 @@ cmdline_bd_code = 'livox0000000001'
 
 ```bash
 ./build.sh humble
+```
+
+#### 7.1.7 配置 Livox ROS2 系统环境变量
+
+在`~/.bashrc`中配置 Livox ROS2 驱动环境变量：
+
+```text
+## Livox Driver initialize START ##
+echo "Livox ROS Initialized!"
+source ~/Code/ws_livox/install/setup.bash
+## Livox Driver initialize END ##
 ```
 
 #### 7.1.7 Mid360 点云数据测试
@@ -3238,4 +3260,99 @@ ros2 launch livox_ros_driver2 rviz_MID360_launch.py
 
 <p align="center">
    <img src="readme_image/17.png" alt="Mid360点云数据" style="width: 80%">
+</p>
+
+如图所示，Mid360 发布的点云数据话题名称为`/livox/lidar`，消息类型为`sensor_msgs/msg/PointCloud2`；坐标系为`livox_frame`(该坐标系可在启动文件中进行修改)；IMU 数据话题名称为`/livox/imu`，消息类型为`sensor_msgs/msg/Imu`。
+
+### 7.2 基于 FastLIO2 的激光雷达建图
+
+上述内容用于发布`pointcloud2`格式的点云数据，主要用于`nav2`导航。而`FastLIO2`算法默认使用 Livox 的自定义数据类型，要发布 Livox 自定义格式的点云数据，可以使用`msg_MID360.launch`启动文件(配置同上)。也可以通过做数据类型桥接的方式实现。
+
+#### 7.2.1 FastLIO2 仓库下载
+
+官方仓库地址：[FastLIO2](https://github.com/hku-mars/FAST_LIO)。由于其默认使用 ROS1，因此需要对其进行 ROS2 适配。
+
+使用社区 ROS2 适配版本：[FastLIO2-ROS2](https://github.com/liangheming/FASTLIO2_ROS2)。
+
+在终端中执行如下指令下载适配版本：
+
+```bash
+git clone https://github.com/liangheming/FASTLIO2_ROS2.git
+```
+
+#### 7.2.2 配置 Eigen
+
+一般在完成上述环境搭建的过程中，已经在系统环境中配置了`Egien`。如果没有，在终端中执行如下指令安装 Eigen：
+
+```bash
+sudo apt install -y libeigen3-dev
+```
+
+#### 7.2.3 配置 PCL
+
+在终端中执行如下指令安装 PCL：
+
+```bash
+sudo apt update
+sudo apt install -y libpcl-dev
+```
+
+#### 7.2.4 配置 Sophus
+
+在终端中执行如下指令下载并编译 Sophus：
+
+```bash
+git clone https://github.com/strasdat/Sophus.git
+cd Sophus
+git checkout 1.22.10
+mkdir build && cd build
+cmake .. \
+  -DSOPHUS_USE_BASIC_LOGGING=ON \
+  -DBUILD_SOPHUS_TESTS=OFF \
+  -DSOPHUS_BUILD_TESTS=OFF
+make -j$(nproc)
+sudo make install
+sudo ldconfig
+```
+
+其中：
+
+- 新版本的`Sophus`依赖 fmt，可以在 CMakeLists.txt 中添加 add_compile_definitions(SOPHUS_USE_BASIC_LOGGING)去除，否则会报错；
+- 编译时需要关闭测试选项，否则会报错。
+
+#### 7.2.5 配置 GTSAM
+
+在终端中执行如下指令下载并编译 GTSAM：
+
+```bash
+git clone https://github.com/borglab/gtsam.git
+cd gtsam
+mkdir build && cd build
+cmake .. -DGTSAM_BUILD_WITH_MARCH_NATIVE=OFF
+make -j$(nproc)
+sudo make install
+sudo ldconfig
+```
+
+#### 7.2.6 FastLIO2 ROS2 适配版本编译
+
+在终端中进入`FASTLIO2_ROS2`的`fastlio2`工作空间根目录，编译 FastLIO2 ROS2 适配版本：
+
+```bash
+colcon build --symlink-install
+```
+
+#### 7.2.7 FastLIO2 点云建图测试
+
+在终端中进入`FASTLIO2_ROS2`的`fastlio2`工作空间根目录，执行如下指令启动 FastLIO2：
+
+```bash
+source ./install/setup.bash
+ros2 launch fastlio2 lio_launch.py
+```
+
+点云建图效果如下所示：
+
+<p align="center">
+   <img src="readme_image/18.png" alt="FastLIO2点云建图" style="width: 80%">
 </p>
