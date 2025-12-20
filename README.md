@@ -192,6 +192,15 @@
         - [6.3.4.3 编写 launch 和 params 文件](#6343-编写-launch-和-params-文件)
         - [6.3.4.4 编辑配置文件](#6344-编辑配置文件)
         - [6.3.4.5 编译并执行功能包](#6345-编译并执行功能包)
+  - [第七章 激光雷达建图与导航](#第七章-激光雷达建图与导航)
+    - [7.1 Mid360 激光雷达配置](#71-mid360-激光雷达配置)
+      - [7.1.1 Mid360 SDK2 安装](#711-mid360-sdk2-安装)
+      - [7.1.2 Mid360 ROS2 驱动安装](#712-mid360-ros2-驱动安装)
+      - [7.1.3 LivoxViewer2 安装](#713-livoxviewer2-安装)
+      - [7.1.4 Mid360 网络连接配置](#714-mid360-网络连接配置)
+      - [7.1.5 Mid360 ROS2 驱动配置](#715-mid360-ros2-驱动配置)
+      - [7.1.6 驱动编译](#716-驱动编译)
+      - [7.1.7 Mid360 点云数据测试](#717-mid360-点云数据测试)
 
 ## 第一章 Go2 Pro 破解开启权限
 
@@ -3040,3 +3049,193 @@ Go2 开始导航，并连续反馈剩余距离，到达目标点后会结束导�
 ##### 6.3.4.5 编译并执行功能包
 
 编译和执行同 C++ 实现[6.3.3.5 编译并执行功能包](#6335-编译并执行功能包)。
+
+## 第七章 激光雷达建图与导航
+
+### 7.1 Mid360 激光雷达配置
+
+#### 7.1.1 Mid360 SDK2 安装
+
+参考[Livox SDK2](https://github.com/Livox-SDK/Livox-SDK2/blob/master/README.md)
+
+终端中执行如下指令安装依赖：
+
+```bash
+sudo apt install cmake
+```
+
+编译 Livox SDK2 并安装至系统环境：
+
+```bash
+git clone https://github.com/Livox-SDK/Livox-SDK2.git
+cd ./Livox-SDK2/
+mkdir build
+cd build
+cmake .. && make -j
+sudo make install
+```
+
+在`~/.bashrc`中配置 Livox SDK2 环境变量：
+
+```text
+## Livox Driver initialize START ##
+export LD_LIBRARY_PATH=${LD_LIBRARY_PATH}:/usr/local/lib
+## Livox Driver initialize END
+```
+
+#### 7.1.2 Mid360 ROS2 驱动安装
+
+参考[Livox ROS2 Driver](https://github.com/Livox-SDK/livox_ros_driver2?tab=readme-ov-file)
+
+下载驱动仓库：
+
+```bash
+git clone https://github.com/Livox-SDK/livox_ros_driver2.git ws_livox/src/livox_ros_driver2
+```
+
+编译驱动：
+
+```bash
+source /opt/ros/humble/setup.sh
+./build.sh humble
+```
+
+#### 7.1.3 LivoxViewer2 安装
+
+在[Livox Download Center](https://www.livoxtech.com/downloads)下载 ubuntu 版本的 LivoxViewer2 软件包，解压后双击运行。
+
+#### 7.1.4 Mid360 网络连接配置
+
+首先将连接 Mid360 的网卡设置为静态 IP。在上述内容中为了连接 Go2，已经将网卡网段设置为`192.168.123.222`。由于 Mid360 默认 IP 地址为`192.168.1.103`，为了使 LivoxViewer2 能够连接到 Mid360，需要将网卡 IP 地址修改为`192.168.1.222`，子网掩码为`255.255.255.0`。重新连接网卡后，打开 LivoxViewer2 软件，点击左上角的`Connect`按钮，选择`Mid-360`，然后点击`Connect`按钮，即可连接 Mid360。
+
+在`settings`中，修改 Mid360 的网络配置，如下图所示：
+
+<p align="center">
+   <img src="readme_image/16.png" alt="Mid360网络配置" style="width: 80%">
+</p>
+
+之后将网卡 IPv4 地址修改回`192.168.123.222`，子网掩码为`255.255.255.0`。重新连接网卡后，即可在 LivoxViewer2 软件中查看 Mid360 的点云数据。
+
+#### 7.1.5 Mid360 ROS2 驱动配置
+
+Livox ROS2 驱动中包含如下启动文件：
+
+<a id="livox_ros2_launch_file_table"></a>
+
+|     启动文件名称     | 描述                                                                      |
+| :------------------: | ------------------------------------------------------------------------- |
+|  `rviz_HAP.launch`   | 连接 HAP 固态雷达，并发布 `pointcloud2` 数据，自动加载 rviz               |
+|   `msg_HAP.launch`   | 连接 HAP 固态雷达，并发布 livox 自定义点云数据                            |
+| `rviz_MID360.launch` | 连接 Mid360 雷达，并发布 `pointcloud2` 数据，自动加载 rviz                |
+| `msg_MID360.launch`  | 连接 Mid360 雷达，并发布 livox 自定义点云数据                             |
+| `rviz_mixed.launch`  | 连接 HAP 固态雷达和 Mid360 雷达，并发布 `pointcloud2` 数据，自动加载 rviz |
+|  `msg_mixed.launch`  | 连接 HAP 固态雷达和 Mid360 雷达，并发布 livox 自定义点云数据              |
+
+这里使用通用`pointcloud2`格式进行点云数据传输，因此选择`rviz_MID360.launch`启动文件。
+
+修改`./ws_livox/livox_ros_driver2/launch_ROS2/rviz_MID360_launch.py`启动文件：
+
+```python
+...
+################### user configure parameters for ros2 start ###################
+xfer_format   = 0    # 0-Pointcloud2(PointXYZRTL), 1-customized pointcloud format
+multi_topic   = 0    # 0-All LiDARs share the same topic, 1-One LiDAR one topic
+data_src      = 0    # 0-lidar, others-Invalid data src
+publish_freq  = 10.0 # freqency of publish, 5.0, 10.0, 20.0, 50.0, etc.
+output_type   = 0
+frame_id      = 'livox_frame'
+lvx_file_path = '/home/livox/livox_test.lvx'
+cmdline_bd_code = 'livox0000000001'
+...
+```
+
+其中：
+
+<a id="livox_ros2_launch_parameters_table"></a>
+
+|      参数      | 描述                                                                                                                                                                                              | 初始值 |
+| :------------: | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | :----: |
+| `publish_freq` | <p>设置浮点型点云数据发布频率</p><p>建议 5.0，10.0，20.0，50.0 等</p><p>最大发布频率 100Hz</p>                                                                                                    | `10.0` |
+| `multi_topic`  | <p>设置雷达设备是否使用独立话题发布点云数据</p><p>0: 所有雷达设备使用相同话题发布点云数据</p><p>1: 每个雷达数倍使用独立话题发布点云数据</p>                                                       |  `0`   |
+| `xfer_format`  | <p>设置点云数据格式</p><p>0: Livox`pointcloud2`(`PointXYZRTLT`)点云格式</p><p>1: Livox 自定义点云格式</p><p>2: 标准`pointcloud2`(`pcl:PointXYZI`)点云格式(`PCL`库，仅适用于 ROS，ROS2 不推荐)</p> |  `0`   |
+
+修改雷达配置文件`./ws_livox/livox_ros_driver2/config/MID360_config.json`，根据上述 IP 定义配置：
+
+```json
+{
+  "lidar_summary_info": {
+    "lidar_type": 8
+  },
+  "MID360": {
+    "lidar_net_info": {
+      "cmd_data_port": 56100,
+      "push_msg_port": 56200,
+      "point_data_port": 56300,
+      "imu_data_port": 56400,
+      "log_data_port": 56500
+    },
+    "host_net_info": {
+      "cmd_data_ip": "192.168.123.222",
+      "cmd_data_port": 56101,
+      "push_msg_ip": "192.168.123.222",
+      "push_msg_port": 56201,
+      "point_data_ip": "192.168.123.222",
+      "point_data_port": 56301,
+      "imu_data_ip": "192.168.123.222",
+      "imu_data_port": 56401,
+      "log_data_ip": "",
+      "log_data_port": 56501
+    }
+  },
+  "lidar_configs": [
+    {
+      "ip": "192.168.123.103",
+      "pcl_data_type": 1,
+      "pattern_mode": 1,
+      "extrinsic_parameter": {
+        "roll": 0.0,
+        "pitch": 0.0,
+        "yaw": 0.0,
+        "x": 0,
+        "y": 0,
+        "z": 0
+      }
+    }
+  ]
+}
+```
+
+其中：
+
+|                参数                 | 数据类型 | 描述                                                                                                                |    初始值     |
+| :---------------------------------: | :------: | ------------------------------------------------------------------------------------------------------------------- | :-----------: |
+|                `ip`                 | `String` | 雷达 IP 地址                                                                                                        | 192.168.1.100 |
+|           `pcl_data_type`           |  `Int`   | <p>发布点云数据分辨率</p><p>1: 笛卡尔坐标系数据(32bits)</p><p>2: 笛卡尔坐标系数据(16bits)</p><p>3: 球坐标系数据</p> |      `1`      |
+|           `pattern_mode`            |  `Int`   | <p>空间扫描模式</p><p>0: 非重复扫描模式</p><p>2: 重复扫描模式</p><p>重复扫描模式(低扫描率)</p>                      |      `0`      |
+| `blind_spot_set`(仅限 HAP 固态雷达) |  `Int`   | 设置盲区范围: 50~200cm                                                                                              |     `50`      |
+|        `extrinsic_parameter`        |          | 设置雷达外参，`roll`、`pitch`、`yaw`数据为`float`类型，`x`、`y`、`z`数据为`Int`类型                                 |               |
+
+#### 7.1.6 驱动编译
+
+在终端中进入`livox_ros_driver2`文件夹，编译 Livox ROS2 驱动：
+
+```bash
+./build.sh humble
+```
+
+#### 7.1.7 Mid360 点云数据测试
+
+编译
+
+在终端中进入工作空间根目录，执行如下指令启动 Mid360 ROS2 驱动：
+
+```bash
+source ../../install/setup.bash
+ros2 launch livox_ros_driver2 rviz_MID360_launch.py
+```
+
+点云数据如下所示：
+
+<p align="center">
+   <img src="readme_image/17.png" alt="Mid360点云数据" style="width: 80%">
+</p>
