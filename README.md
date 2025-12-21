@@ -9,9 +9,9 @@
     - [1.2 覆写固件并开启二次开发权限](#12-覆写固件并开启二次开发权限)
   - [第二章 Go2 开发环境搭建](#第二章-go2-开发环境搭建)
     - [2.1 安装 Unitree ROS2 及 SDK2](#21-安装-unitree-ros2-及-sdk2)
-      - [2.1.1 下载 unitree\_ros2](#211-下载-unitree_ros2)
+      - [2.1.1 下载 unitree_ros2](#211-下载-unitree_ros2)
     - [2.1.2 安装依赖](#212-安装依赖)
-    - [2.1.3 安装 unitree\_sdk2](#213-安装-unitree_sdk2)
+    - [2.1.3 安装 unitree_sdk2](#213-安装-unitree_sdk2)
     - [2.2 网络配置](#22-网络配置)
     - [2.3 本仓库安装](#23-本仓库安装)
   - [第三章 Go2 开发实例(高层运动控制)](#第三章-go2-开发实例高层运动控制)
@@ -3105,6 +3105,7 @@ git clone https://github.com/Livox-SDK/livox_ros_driver2.git ws_livox/src/livox_
 编译驱动：
 
 ```bash
+cd ./ws_livox/src/livox_ros_driver2
 source /opt/ros/humble/setup.sh
 ./build.sh humble
 ```
