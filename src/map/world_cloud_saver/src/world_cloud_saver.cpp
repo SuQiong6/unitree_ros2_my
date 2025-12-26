@@ -11,7 +11,7 @@
 #include <pcl/filters/passthrough.h>
 #include <pcl/filters/statistical_outlier_removal.h>
 #include <pcl/filters/radius_outlier_removal.h>
-#include <pcl/filters/filter.h>  // removeNaNFromPointCloud
+#include <pcl/filters/filter.h>
 
 #include <mutex>
 #include <string>
