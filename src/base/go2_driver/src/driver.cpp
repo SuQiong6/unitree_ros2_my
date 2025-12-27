@@ -109,7 +109,8 @@ private:
         // 发布坐标变换
         // 组织坐标变换数据geometry_msgs/msg/TransformStamped
         geometry_msgs::msg::TransformStamped transform;
-        transform.header.stamp = this->now();
+        // transform.header.stamp = this->now();
+        transform.header.stamp = rclcpp::Time(mode->stamp.sec, mode->stamp.nanosec);
         transform.header.frame_id = odom_frame_;
         transform.child_frame_id = base_frame_;
         // 设置两坐标系之间的偏移量

@@ -210,6 +210,7 @@
       - [7.2.5 配置 GTSAM](#725-配置-gtsam)
       - [7.2.6 FastLIO2 ROS2 适配版本编译](#726-fastlio2-ros2-适配版本编译)
       - [7.2.7 FastLIO2 点云建图测试](#727-fastlio2-点云建图测试)
+      - [7.2.8 基于回环检测的闭环优化](#728-基于回环检测的闭环优化)
 
 ## 第一章 Go2 Pro 破解开启权限
 
@@ -2109,7 +2110,7 @@ colcon build --packages-select go2_avoid
 注意：该功能的 SDK 接口需要对系统内核的网络参数进行访问并配置(因此官方例程是在`sudo`下运行)。为了使可执行文件获得相应权限，在每次修改可执行文件的源码并编译后，需要对安装目录下的可执行文件赋予相应的网络权限：
 
 ```bash
-sudo setcap 'cap_net_raw,cap_net_admin+eip' ./go2_avoid_sd
+sudo setcap 'cap_net_raw,cap_net_admin+eip' ./go2_avoid_sdk
 ```
 
 启动终端并执行功能包：
@@ -3337,11 +3338,13 @@ sudo ldconfig
 
 #### 7.2.6 FastLIO2 ROS2 适配版本编译
 
-在终端中进入`FASTLIO2_ROS2`的`fastlio2`工作空间根目录，编译 FastLIO2 ROS2 适配版本：
+在终端中进入`FASTLIO2_ROS2`的工作空间根目录，编译 FastLIO2 ROS2 适配版本：
 
 ```bash
-colcon build --symlink-install
+colcon build
 ```
+
+将编译生成`fastlio2`、`pgo`、`localizer`以及`hba`四个功能包。
 
 #### 7.2.7 FastLIO2 点云建图测试
 
@@ -3356,4 +3359,103 @@ ros2 launch fastlio2 lio_launch.py
 
 <p align="center">
    <img src="readme_image/18.png" alt="FastLIO2点云建图" style="width: 80%">
+</p>
+
+#### 7.2.8 基于回环检测的闭环优化
+
+进入`fastlio2`工作空间目录，修改配置文件`./config/lio.yaml`如下所示：
+
+```yaml
+imu_topic: /livox/imu # IMU话题
+lidar_topic: /livox/lidar # 点云话题
+body_frame: body # 机体坐标系(滤波器内部坐标系)
+world_frame: lidar # 世界坐标系
+print_time_cost: false # 打印每一帧处理耗时
+
+lidar_filter_num: 2 # 点云下采样强度(越大点云越稀疏)
+lidar_min_range: 0.5 # 最小有效距离(小于该距离的点云将被滤除)
+lidar_max_range: 30.0 # 最大有效距离(大于该距离的点云将被滤除)
+scan_resolution: 0.15 # 单针点云voxel滤波分辨率(值越小点云越密集，处理越慢)
+map_resolution: 0.2 # 地图voxel滤波分辨率(值越小点云越密集，处理越慢)
+
+cube_len: 300 # 局部地图立方体边长(超出该范围的点云将被滤除)
+det_range: 25 # 有效特征搜索半径(超出该范围的点云不参与匹配)
+move_thresh: 0.4 # 位移阈值(移动超过该距离才会触发新的点云匹配)
+
+# ESKF噪声模型(值越大，越信任雷达，反之越信任IMU)
+na: 0.01 # 加速度噪声
+ng: 0.01 # 角速度噪声
+nba: 0.0001 # 加速度偏置随机游走噪声
+nbg: 0.0001 # 角速度偏置随机游走噪声
+
+imu_init_num: 20 # 静止初始化IMU的帧数(超过该帧数后开始融合IMU，用来估计初始偏置和重力方向)
+near_search_num: 8 # 最近邻搜索点数(用于点云匹配)
+ieskf_max_iter: 8 # ESKF最大迭代次数(越大精度越高，处理越慢)
+
+gravity_align: true # 启用重力对齐(启用后可自动校正IMU安装误差)
+esti_il: false # 启用激光雷达内参估计(启用后可自动校正激光雷达外参误差)
+
+# 外参矩阵
+r_il: [1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0] # IMU -> Lidar旋转矩阵
+t_il: [0.0, 0.0, 0.0] # IMU -> Lidar平移向量
+
+lidar_cov_inv: 1000.0 # 雷达测量权重(点云协方差矩阵的逆，值越大越信任点云，反之越信任IMU)
+```
+
+进入`pgo`工作空间目录，修改配置文件`./config/pgo.yaml`如下所示：
+
+```yaml
+cloud_topic: /fastlio2/body_cloud # 用来回环匹配的点云话题
+odom_topic: /fastlio2/lio_odom #  前端里程计位姿话题
+map_frame: map # PGO输出的全局坐标系
+local_frame: lidar # 前端里程计所在的局部坐标系
+
+key_pose_delta_deg: 10 # 关键帧旋转阈值(单位: 度，旋转超过阈值触发新的关键帧)
+key_pose_delta_trans: 0.5 # 关键帧位移阈值(单位: 米，位移超过阈值触发新的关键帧)
+loop_search_radius: 1.0 # 回环检测搜索半径(单位: 米，在该范围内寻找回环历史候选帧)
+loop_time_tresh: 60.0 # 回环检测时间阈值(单位: 秒，小于时间差的帧不参与回环检测)
+loop_score_tresh: 0.15 # 回环检测分数阈值(单位: 米，回环匹配分数小于该值则认为检测到回环)
+loop_submap_half_range: 5 # 构建回环子地图范围(单位: 米，构建半径为 10 米的子地图用于回环匹配)
+submap_resolution: 0.1 # 回环子地图voxel滤波分辨率(单位: 米，值越小点云越密集，处理越慢)
+min_loop_detect_duration: 5.0 # 回环连续成立的最短时间(单位: 秒，连续检测到回环超过阈值认为回环成立)
+```
+
+进入`FASTLIO2_ROS2`工作空间根目录，重新编译`fastlio2`和`pgo`功能包：
+
+```bash
+colcon build --packages-select fastlio2 pgo
+source ./install/setup.bash
+```
+
+启动回环优化：
+
+```bash
+ros2 launch pgo pgo_launch.py
+```
+
+rosbag 记录：
+
+```bash
+ros2 bag record /livox/lidar /livox/imu -o ~/map/run
+```
+
+注意：<u><strong>建图过程中，确保移动速度适中且均匀，避免过快或剧烈转向，保证 rviz2 中的黄点(回环监测点)均匀分布在里程计轨迹的链路上。在进入新的区域(尤其是转角处、高度变换处)时，适当减慢速度以确保点云数据的完整性和连续性，且在进入前多做平移和旋转操作，以增加环境特征点的覆盖率，从而提高回环检测的成功率。在进入狭窄空间时，建议降低移动速度，避免因速度过快导致的点云数据缺失或畸变</strong></u>。
+
+在构建完成后，保存点云地图：
+
+```bash
+ros2 service call /pgo/save_maps interface/srv/SaveMaps "{file_path: '/home/wizard/map/saved_original_map', save_patches: true}"
+```
+
+进入该目录，转换点云格式并使用`CloudCompare`查看：
+
+```bash
+pcl_pcd2ply map.pcd map.ply
+CloudCompare map.ply
+```
+
+建图效果如下所示：
+
+<p align="center">
+   <img src="readme_image/19.png" alt="FastLIO2闭环优化建图" style="width: 100%">
 </p>
