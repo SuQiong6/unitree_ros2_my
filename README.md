@@ -3562,6 +3562,14 @@ ros2 service call /localizer/relocalize_check interface/srv/IsValid "{"code": 0}
 
 ### 7.4 基于 Nav2 的激光雷达导航
 
+在`Nav2`中，关键的坐标系包括：
+
+- `map`：全局坐标系；
+- `odom`：局部坐标系；
+- `base_link`：机器人机体坐标系。
+
+其中`map -> odom`是对里程计进行的矫正。在启动时，`odom`在`map`下的位置就代表了机器人在全局坐标系`map`下的位置，而后续的`map -> odom`变换则是对`odom`里程计漂移的修正，从而保证机器人在`map`下的位置准确。因此在`rviz`中可以看到`map`坐标系是静止不动的，而`odom`坐标系在`map`坐标系下动态连续的小幅变化。
+
 #### 7.4.1 TF 树
 
 由于上述`localizer`功能包已经发布了`map -> odom -> livox_frame`的变换关系，因此可以把该 TF 树用于`nav2`导航。
@@ -3594,3 +3602,12 @@ ros2 service call /localizer/relocalize_check interface/srv/IsValid "{"code": 0}
 | `robot_base_frame` | `base_footprint` |
 
 其中`base_footprint`应由`lidar -> body -> base`解算的`base`在`lidar`坐标系下 xoy 面投影得到。
+
+在`localizer`功能包运行过程中，使用如下指令可以验证对应关系：
+
+```bash
+ros2 run tf2_ros tf2_echo map lidar
+ros2 run tf2_ros tf2_echo lidar body
+```
+
+如果看到`map -> lidar`只是小幅变化，而`lidar -> body`在 Go2 运动过程中变化较大，则说明 TF 树对应正确。
