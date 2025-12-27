@@ -211,6 +211,17 @@
       - [7.2.6 FastLIO2 ROS2 适配版本编译](#726-fastlio2-ros2-适配版本编译)
       - [7.2.7 FastLIO2 点云建图测试](#727-fastlio2-点云建图测试)
       - [7.2.8 基于回环检测的闭环优化](#728-基于回环检测的闭环优化)
+    - [7.3 基于先验地图及里程计重定位的的 Go2 全局定位](#73-基于先验地图及里程计重定位的的-go2-全局定位)
+      - [7.3.1 里程计重定位](#731-里程计重定位)
+        - [7.3.1.1 localizer 功能包介绍](#7311-localizer-功能包介绍)
+        - [7.3.1.2 localizer 配置文件修改](#7312-localizer-配置文件修改)
+        - [7.3.1.3 localizer 功能包编译](#7313-localizer-功能包编译)
+        - [7.3.1.4 localizer 功能包启动](#7314-localizer-功能包启动)
+        - [7.3.1.5 设置重定位初始值](#7315-设置重定位初始值)
+        - [7.3.1.6 检查重定位结果](#7316-检查重定位结果)
+        - [7.3.1.7 定位效果查看](#7317-定位效果查看)
+    - [7.4 基于 Nav2 的激光雷达导航](#74-基于-nav2-的激光雷达导航)
+      - [7.4.1 TF 树](#741-tf-树)
 
 ## 第一章 Go2 Pro 破解开启权限
 
@@ -3458,5 +3469,128 @@ CloudCompare map.ply
 建图效果如下所示：
 
 <p align="center">
-   <img src="readme_image/19.png" alt="FastLIO2闭环优化建图" style="width: 100%">
+   <img src="readme_image/19.png" alt="FastLIO2闭环优化建图" style="width: 80%">
 </p>
+
+### 7.3 基于先验地图及里程计重定位的的 Go2 全局定位
+
+#### 7.3.1 里程计重定位
+
+使用上述保存的`pcd`点云地图，结合`FASTLIO2_ROS2`工作空间中的`localizer`功能包，实现基于先验地图的里程计重定位。
+
+##### 7.3.1.1 localizer 功能包介绍
+
+`localizer`功能包用于基于先验地图的里程计重定位。其主要功能包括：
+
+- 基于点云配准的里程计重定位：通过将实时点云与先验地图进行配准，计算出当前位姿，实现里程计的重定位功能。
+- 粗配准与精配准相结合：采用两阶段的点云配准方法，先进行粗配准以快速估计位姿，然后通过精配准进一步
+- 发布重定位结果，即：`map -> odom`的变换关系。
+
+功能包的`launch`文件，由于同时也启动了`fastlio2`功能包，因此也输出了`odom -> livox_frame`的变换关系。结合两者即可得到`map -> odom -> livox_frame`的全局定位结果。
+
+##### 7.3.1.2 localizer 配置文件修改
+
+在`FASTLIO2_ROS2`工作空间目录，修改`localizer`功能包中的配置文件`./config/localizer.yaml`如下所示：
+
+```yaml
+cloud_topic: /fastlio2/body_cloud # fastlio2输出的用来匹配的点云话题
+odom_topic: /fastlio2/lio_odom # fastlio2输出的里程计位姿话题
+map_frame: map # 先验地图坐标系
+local_frame: lidar # fastlio2所在的局部坐标系(也就是livox_frame)
+update_hz: 1.0 # 重定位更新频率(单位: Hz)
+
+rough_scan_resolution: 0.25 # 粗配准点云下采样分辨率(值越小点云越密集，处理越慢)
+rough_map_resolution: 0.25 # 粗配准地图下采样分辨率(值越小点云越密集，处理越慢)
+rough_max_iteration: 5 # 粗配准最大迭代次数(越大精度越高，处理越慢)
+rough_score_thresh: 0.2 # 粗配准分数阈值(配准分数小于该值则认为配准失败)
+
+refine_scan_resolution: 0.1 # 精配准点云下采样分辨率(值越小点云越密集，处理越慢)
+refine_map_resolution: 0.1 # 精配准地图下采样分辨率(值越小点云越密集，处理越慢)
+refine_max_iteration: 10 # 精配准最大迭代次数(越大精度越高，处理越慢)
+refine_score_thresh: 0.1 # 精配准分数阈值(配准分数小于该值则认为配准失败)
+```
+
+##### 7.3.1.3 localizer 功能包编译
+
+在终端中进入`FASTLIO2_ROS2`的工作空间根目录，编译`localizer`功能包：
+
+```bash
+colcon build --packages-select localizer
+source ./install/setup.bash
+```
+
+##### 7.3.1.4 localizer 功能包启动
+
+启动 Mid360 消息发布节点：
+
+```bash
+ros2 launch livox_ros_driver2 msg_MID360_launch.py
+```
+
+在`FASTLIO2_ROS2`工作空间根目录，执行如下指令启动`localizer`功能包：
+
+```bash
+ros2 launch localizer localizer_launch.py
+```
+
+##### 7.3.1.5 设置重定位初始值
+
+在终端中执行如下指令加载先验地图，并设置重定位初始值：
+
+```bash
+ros2 service call /localizer/relocalize interface/srv/Relocalize "{"pcd_path": "/home/wizard/map/saved_original_map_5/map.pcd", "x": 0.0, "y": 0.0, "z": 0.0, "yaw": 0.0, "pitch": 0.0, "roll": 0.0}"
+```
+
+初始值根据实际情况设置，也就是`livox_frame`在`map`坐标系下的大概初始位置(如果 Go2 在启动`localizer`功能包的时候，大概在之前建图的起点位置时，可以将初始值设置为`0.0`)。
+
+##### 7.3.1.6 检查重定位结果
+
+在终端中执行如下指令，查看`localizer`功能包发布的重定位结果：
+
+```bash
+ros2 service call /localizer/relocalize_check interface/srv/IsValid "{"code": 0}"
+```
+
+##### 7.3.1.7 定位效果查看
+
+定位效果如下所示：
+
+<p align="center" style="display:flex; justify-content:center; gap:12px;">
+  <img src="readme_image/20.png" alt="图1" style="width: 48%;">
+  <img src="readme_image/21.png" alt="图2" style="width: 48%;">
+</p>
+
+### 7.4 基于 Nav2 的激光雷达导航
+
+#### 7.4.1 TF 树
+
+由于上述`localizer`功能包已经发布了`map -> odom -> livox_frame`的变换关系，因此可以把该 TF 树用于`nav2`导航。
+
+这里并没有使用先前章节中在`go2_driver`功能包中发布的`odom`里程计以及`go2`的 IMU 数据，原因在于：
+
+- 跨设备的里程计融合可能会引入额外的误差，影响导航精度；
+- 处理多个数据将增加系统复杂度，降低实时性。
+
+在实测过程中，使用静态外参将`livox_frame`绑定到`base_link`会产生“果冻”现象，也就是雷达点云在 Go2 运动过程中，激光雷达点云会出现整体摆动的超调现象。Go2 发布的`odom`里程计与`livox_frame`之间时间戳存在一定的差异，并且处理延时也会引入额外的误差，导致点云数据在运动过程中出现摆动现象。因此，便直接使用`livox_frame`作为导航的基础坐标系。
+
+因此，`nav2`定位的 TF 树如下所示：
+
+`map -> odom -> livox_frame -> base`
+
+其中：
+
+- `map -> odom`由`localizer`功能包发布；
+- `odom -> livox_frame`由`fastlio2`功能包发布；
+- `livox_frame -> base`为静态变换，可通过 tf 静态变换或修改 urdf 文件实现。
+
+除此之外，由于`nav2`是平面导航，因此不关注`base`的三维信息，只关注`xoy`平面的信息，因此还需要定义一个`base_footprint`坐标系，用于表示机器人在平面上的位置和朝向。`base_footprint`坐标系可以通过`base`坐标系投影到地面实现，也就是启动一个桥接节点，只将`base`坐标系在`odom`坐标系下的`x`、`y`、`yaw`信息发布为`base_footprint`坐标系。
+
+结合`localizer`、`fastlio2`以及`livox_ros_driver2`的配置文件可知，`nav2`中配置的对应坐标系应为：
+
+|    `nav2`TF 树     |    对应坐标系    |
+| :----------------: | :--------------: |
+|   `global_frame`   |      `map`       |
+|    `odom_frame`    |     `lidar`      |
+| `robot_base_frame` | `base_footprint` |
+
+其中`base_footprint`应由`lidar -> body -> base`解算的`base`在`lidar`坐标系下 xoy 面投影得到。
