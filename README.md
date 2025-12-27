@@ -3427,9 +3427,10 @@ colcon build --packages-select fastlio2 pgo
 source ./install/setup.bash
 ```
 
-启动回环优化：
+启动 Mid360 消息发布及回环优化：
 
 ```bash
+ros2 launch livox_ros_driver2 msg_MID360_launch.py
 ros2 launch pgo pgo_launch.py
 ```
 
