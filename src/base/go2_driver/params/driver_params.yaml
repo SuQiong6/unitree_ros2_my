@@ -1,6 +1,7 @@
 /**:
   ros__parameters:
     base_frame: base
+    # odom_frame: odom
     publish_odom_tf: true
     qos_overrides:
       /parameter_events:

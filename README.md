@@ -222,6 +222,11 @@
         - [7.3.1.7 定位效果查看](#7317-定位效果查看)
     - [7.4 基于 Nav2 的激光雷达导航](#74-基于-nav2-的激光雷达导航)
       - [7.4.1 TF 树](#741-tf-树)
+      - [7.4.2 融合全局定位与机器人低层状态](#742-融合全局定位与机器人低层状态)
+        - [7.4.2.1 go2\_driver 功能包修改](#7421-go2_driver-功能包修改)
+        - [7.4.2.2 go2\_description 功能包修改](#7422-go2_description-功能包修改)
+        - [7.4.2.3 创建 go2\_localizer 功能包](#7423-创建-go2_localizer-功能包)
+        - [7.4.2.3 编译并执行功能包](#7423-编译并执行功能包)
 
 ## 第一章 Go2 Pro 破解开启权限
 
@@ -528,13 +533,13 @@ mkdir -p unitree_go2_ws/src # 创建工作空间以及子级目录src，工作�
 cd unitree_go2_ws # 进入工作空间
 ```
 
-<u><strong>注意：在第一次`colon`编译完成后会生成`./install/setup.bash`文件，最好直接将该文件的执行写到`~/.bashrc`中，从而方便执行功能包，否则每次开启新的终端都需要执行该命令</strong></u>。在`~/.bashrc`中加入如下内容：
+<u><strong>注意：在第一次`colcon`编译完成后会生成`./install/setup.bash`文件，最好直接将该文件的执行写到`~/.bashrc`中，从而方便执行功能包，否则每次开启新的终端都需要执行该命令</strong></u>。在`~/.bashrc`中加入如下内容：
 
 ```bash
 source ~/Code/unitree_go2_ws/install/setup.bash
 ```
 
-为了方便项目管理，可以在`src`目录下，新建不同的目录，存储不同类型的功能包，比如可以为第一个 C++ 功能包和第一个 Python 功能包创建一个名为`helloworld`的目录；为基础功能包创建一个名为`base`的目录；为例程相关功能包创建一个名为`tutorial`的目录。
+为了方便项目管理，可以在[src](./src/)目录下，新建不同的目录，存储不同类型的功能包，比如可以为第一个 C++ 功能包和第一个 Python 功能包创建一个名为[helloworld](./src/helloworld/)的目录；为基础功能包创建一个名为[base](./src/base/)的目录；为例程相关功能包创建一个名为[tutorial](./src/tutorial/)的目录。
 
 注意，需要在 IDE 中配置`cmake`环境`CMAKE_PREFIX_PATH`，指向工作空间下的`install`目录，例如：
 
@@ -550,7 +555,7 @@ CMAKE_PREFIX_PATH=/home/wizard/Code/unitree_go2_ws/install:/home/wizard/unitree_
 
 #### 3.2.3 流程简介
 
-工作空间创建完毕后，可以在工作空间下的`src/helloworld`目录中编写 C++ 和 Python 程序，且两种语言的实现流程大致一致，主要包含如下步骤：
+工作空间创建完毕后，可以在工作空间下的[helloworld](./src/helloworld/)目录中编写 C++ 和 Python 程序，且两种语言的实现流程大致一致，主要包含如下步骤：
 
 1. 创建功能包；
 2. 编辑源文件；
@@ -614,13 +619,13 @@ uint8[] binary # 请求参数的二进制形式
 
 #### 3.3.1 创建功能包
 
-进入`unitree_go2_ws/src/helloworld`目录，调用指令创建 C++ 功能包：
+进入[helloworld](./src/helloworld/)目录，调用指令创建 C++ 功能包：
 
 ```bash
-ros2 pkg create go2_helloworld --build-type ament_cmake --dependencies rclcpp unitree_api --node-name hello
+ros2 pkg create helloworld --build-type ament_cmake --dependencies rclcpp unitree_api --node-name hello
 ```
 
-此时，会自动生成`CMakeLists.txt`以及`package.xml`，其中，`go2_helloworld`为功能包名称，可以自定义；`--dependencies`后面添加了`rclcpp`和`unitree_api`两个依赖；`node-name`为节点名称，可以自定义，将自动生成`hello.cpp`源文件。
+此时，会自动生成[CMakeLists.txt](./src/helloworld/helloworld/CMakeLists.txt)以及[package.xml](./src/helloworld/helloworld/package.xml)，其中，`helloworld`为功能包名称，可以自定义；`--dependencies`后面添加了`rclcpp`和`unitree_api`两个依赖；`node-name`为节点名称，可以自定义，将自动生成`hello.cpp`源文件。
 
 #### 3.3.2 编辑配置文件
 
@@ -638,7 +643,7 @@ ament_target_dependencies(
 )
 ```
 
-但是还要在`CMakeLists.txt`添加对可执行文件的描述，增加如下内容(如果`ros2 pkg create`时指定了节点名称，则不需要再对其进行配置可执行文件路径)：
+但是还要在[CMakeLists.txt](./src/helloworld/helloworld/CMakeLists.txt)添加对可执行文件的描述，增加如下内容(如果`ros2 pkg create`时指定了节点名称，则不需要再对其进行配置可执行文件路径)：
 
 ```text
 add_executable(hello src/hello.cpp)
@@ -651,25 +656,25 @@ add_executable(hello src/hello.cpp)
 其中，关键函数如下：
 
 ```c++
-rclcpp::Publisher<消息类型>::SharedPtr 发布者;
+rclcpp::Publisher<消息类型>::SharedPtr 发布器对象指针;
 ```
 
-用于创建发布者对象，`消息类型`替换为实际的消息类型。ROS2 C++ 中对象都是通过智能指针(`SharedPtr`)来管理的。
+用于创建发布器对象指针，`消息类型`替换为实际的消息类型。ROS2 C++ 中对象都是通过智能指针(`SharedPtr`)来管理的。
 
 ```c++
-发布者 = rclcpp::Node::create_publisher<消息类型>("话题名称", qos);
+发布器对象指针 = rclcpp::Node::create_publisher<消息类型>("话题名称", qos);
 ```
 
-用于配置发布者，`消息类型`替换为实际的消息类型，`话题名称`替换为实际的话题名称，`qos`为 QoS 配置。
+用于配置发布器对象指针，`消息类型`替换为实际的消息类型，`话题名称`替换为实际的话题名称，`qos`为 QoS 配置。
 
 ```c++
-rclcpp::TimerBase::SharedPtr 定时器;
+rclcpp::TimerBase::SharedPtr 定时器对象指针;
 ```
 
-用于创建定时器对象，也是通过智能指针(`SharedPtr`)来管理的。
+用于创建定时器对象指针，也是通过智能指针(`SharedPtr`)来管理的。
 
 ```c++
-定时器 = rclcpp::Node::create_wall_timer(std::chrono::milliseconds(周期时间),std::bind(回调函数, this));
+定时器对象指针 = rclcpp::Node::create_wall_timer(std::chrono::milliseconds(周期时间),std::bind(回调函数, this));
 ```
 
 用于配置定时器，`周期时间`替换为实际的周期时间，`回调函数`替换为实际的回调函数名称。
@@ -678,7 +683,7 @@ rclcpp::TimerBase::SharedPtr 定时器;
 unitree_api::msg::Request request;
 ```
 
-用于创建发布对象
+用于创建发布消息对象
 
 ```c++
 request.header.identity.api_id = 1016;
@@ -770,7 +775,7 @@ rclcpp::shutdown();
 colcon build --packages-select helloworld
 ```
 
-刷新环境变量，每次重新编译或打开终端都得执行，否则找不到可执行文件)：
+刷新环境变量，每次重新编译或打开终端(已写入环境变量便不需要每次重启终端后执行)都得执行，否则找不到可执行文件：
 
 ```bash
 source ./install/setup.bash
@@ -788,7 +793,7 @@ ros2 run helloworld hello
 
 #### 3.4.1 创建功能包
 
-进入`unitree_go2_ws/src/helloworld`目录，执行指令创建 Python 功能包：
+进入[helloworld_py](./src/helloworld/helloworld_py/)目录，执行指令创建 Python 功能包：
 
 ```bash
 ros2 pkg create helloworld_py --build-type ament_python --dependencies rclpy unitree_api --node-name hello
@@ -800,31 +805,31 @@ ros2 pkg create helloworld_py --build-type ament_python --dependencies rclpy uni
 
 见[hello.py](./src/helloworld/helloworld_py/helloworld_py/hello.py)
 
-与 C++ 实现类似，但是相比于 C++，Python 实现更加简洁明了，不需要先声明发布者、订阅者等的智能指针对象类型，直接调用`create_publisher`及`create_subscription`等即可创建。其中关键函数如下：
+与 C++ 实现类似，但是相比于 C++，Python 实现更加简洁明了，不需要先声明发布器、订阅器等的智能指针对象类型，直接调用`create_publisher`及`create_subscription`等即可创建。其中关键函数如下：
 
 ```python
-发布者 = Node.create_publisher(消息类型, "话题名称", qos)
+发布器对象 = Node.create_publisher(消息类型, "话题名称", qos)
 ```
 
-用于创建发布者，`消息模板`替换为实际的消息类型，`话题名称`替换为实际的话题名称，`qos`为 QoS 配置。
+用于创建发布器对象，`消息模板`替换为实际的消息类型，`话题名称`替换为实际的话题名称，`qos`为 QoS 配置。
 
 ```python
-定时器 = Node.create_timer(周期时间, self.回调函数)
+定时器对象 = Node.create_timer(周期时间, self.回调函数)
 ```
 
-用于创建定时器，`周期时间`替换为实际的周期时间，`回调函数`替换为实际的回调函数名称。
+用于创建定时器对象，`周期时间`替换为实际的周期时间，`回调函数`替换为实际的回调函数名称。
 
 ```python
 request = Request()
 ```
 
-用于创建发布对象。
+用于创建发布消息对象。
 
 ```python
 request.header.identity.api_id = 1016
 ```
 
-配置发布对象字段。
+配置发布消息对象字段。
 
 ```python
 rclpy.init()
@@ -852,7 +857,7 @@ rclpy.shutdown()
 colcon build --packages-select helloworld_py
 ```
 
-配置脚本(每次重新编译或打开终端都得执行，否则找不到可执行文件)：
+配置脚本，每次重新编译或打开终端(已写入环境变量便不需要每次重启终端后执行)都得执行，否则找不到可执行文件：
 
 ```bash
 source ./install/setup.bash
@@ -1324,13 +1329,13 @@ Unitree Go2 的低层基于 DDS 实现，天然支持 ROS2，可以很方便地�
 
 ##### 5.1.1.4 准备工作
 
-终端中进入工作空间下的`src/base`目录，调用如下指令创建 Python 功能包：
+终端中进入工作空间下的[base](./src/base/)目录，调用如下指令创建 Python 功能包：
 
 ```bash
 ros2 pkg create go2_teleop_ctrl_keyboard --build-type ament_python --dependencies rclpy unitree_api --node-name go2_teleop_ctrl_keyboard
 ```
 
-执行上述指令后，将自动生成配置文件`package.xml`和`setup.py`，以及功能包源文件。
+执行上述指令后，将自动生成配置文件[package.xml](./src/base/go2_teleop_ctrl_keyboard/package.xml)和[setup.py](./src/base/go2_teleop_ctrl_keyboard/setup.py)，以及功能包源文件[go2_teleop_ctrl_keyboard.py](./src/base/go2_teleop_ctrl_keyboard/go2_teleop_ctrl_keyboard/go2_teleop_ctrl_keyboard.py)。
 
 #### 5.1.2 键盘控制实现
 
@@ -1378,7 +1383,7 @@ Vector3  angular # 角速度
 
 ##### 5.2.1.4 准备工作
 
-终端下进入工作空间的`src/base`目录，调用如下指令分别创建 C++ 功能包和 Python 功能包：
+终端下进入工作空间的[base](./src/base/)目录，调用如下指令分别创建 C++ 功能包和 Python 功能包：
 
 ```bash
 ros2 pkg create go2_twist_bridge --build-type ament_cmake --dependencies rclcpp geometry_msgs unitree_api --node-name go2_twist_bridge
@@ -1389,15 +1394,15 @@ ros2 pkg create go2_twist_bridge_py --build-type ament_python --dependencies rcl
 
 ##### 5.2.2.1 配置 json 库及 include 文件
 
-将`~/unitree_ros2/example/src/include`目录下的`nlohmann`目录，复制到当前功能包的`include`目录下。
+将`~/unitree_ros2/example/src/include`目录下的`nlohmann`目录，复制到当前功能包的[include](./src/base/go2_twist_bridge/include/)目录下。
 
-在`include`目录下，新建`sport_model.hpp`文件。该文件定义了一些机器人运动所需的协议码，见[sport_model.hpp](src/base/go2_twist_bridge/include/sport_model.hpp)。
+在[include](./src/base/go2_twist_bridge/include/)目录下，新建[sport_model.hpp](./src/base/go2_twist_bridge/include/sport_model.hpp)文件。该文件定义了一些机器人运动所需的协议码。
 
-之后重新加载`CMakeLists.txt`文件。
+之后重新加载[CMakeLists.txt](./src/base/go2_twist_bridge/CMakeLists.txt)文件。
 
 ##### 5.2.2.2 功能实现
 
-编辑`src`目录下的功能包源文件，见[go2_twist_bridge.cpp](./src/base/go2_twist_bridge/src/go2_twist_bridge.cpp)。
+编辑[go2_twist_bridge](./src/base/go2_twist_bridge/src/)目录下的功能包源文件，见[go2_twist_bridge.cpp](./src/base/go2_twist_bridge/src/go2_twist_bridge.cpp)。
 
 其中使用了订阅者订阅话题，定义如下：
 
@@ -1433,7 +1438,7 @@ ros2 run teleop_twist_keyboard teleop_twist_keyboard
 
 #### 5.2.3 Python 桥接功能实现
 
-在功能包`go2_twist_bridge_py`的`go2_twist_bridge_py`目录下，新建`sport_model.py`。该文件定义了一些机器人运动所需的协议码，见[sport_model.py](./src/base/go2_twist_bridge_py/go2_twist_bridge_py/sport_model.py)。
+在功能包[go2_twist_bridge_py](./src/base/go2_twist_bridge_py/)的[go2_twist_bridge_py](./src/base/go2_twist_bridge_py/go2_twist_bridge_py/)目录下，新建[sport_model.py](./src/base/go2_twist_bridge_py/go2_twist_bridge_py/sport_model.py)。该文件定义了一些机器人运动所需的协议码。
 
 Python 功能实现和使用方法与 C++ 实现类似，见[go2_twist_bridge_py.py](./src/base/go2_twist_bridge_py/go2_twist_bridge_py/go2_twist_bridge_py.py)
 
@@ -1462,7 +1467,7 @@ Python 功能实现和使用方法与 C++ 实现类似，见[go2_twist_bridge_py
 
 ##### 5.3.1.3 准备工作
 
-终端下进入工作空间的`src/base`目录，执行如下指令创建功能包：
+终端下进入工作空间的[base](./src/base/)目录，执行如下指令创建功能包：
 
 ```bash
 ros2 pkg create go2_description
@@ -1474,11 +1479,11 @@ ros2 pkg create go2_description
 
 访问[宇树科技 文档中心](https://support.unitree.com/home/zh/developer/Obtain%20SDK)，下载 Go2 的 urdf 描述文件。
 
-解压缩后将该文件夹下的`dae`、`meshes`及`urdf`文件夹复制到当前功能包目录下。其中`dae`中存放皮肤文件，`meshes`中存放各个零件的 3D 模型文件，`urdf`中存放描述文件。
+解压缩后将该文件夹下的`dae`、`meshes`及`urdf`文件夹复制到当前功能包目录下。其中[dae](./src/base/go2_description/dae/)中存放皮肤文件，[meshes](./src/base/go2_description/meshes/)中存放各个零件的 3D 模型文件，[urdf](./src/base/go2_description/urdf/)中存放描述文件。
 
 ##### 5.3.2.2 配置激光雷达坐标系
 
-由于`go2_description.urdf`文件中没有`utlidar_lidar`的坐标系(`/utlidar/cloud`话题使用该坐标系)，而是使用的`radar`坐标系，因此可以将`urdf`文件中的`radar`改为`utlidar_lidar`。也可以在运行该功能包后，运行下述节点实现坐标系映射(由于两坐标系重叠，因此不指定坐标系变换参数)：
+由于[go2_description.urdf](./src/base/go2_description/urdf/go2_description.urdf)文件中没有`utlidar_lidar`的坐标系(`/utlidar/cloud`话题使用该坐标系)，而是使用的`radar`坐标系，因此可以将`urdf`文件中的`radar`改为`utlidar_lidar`。也可以在运行该功能包后，运行下述节点实现坐标系映射(由于两坐标系重叠，因此不指定坐标系变换参数)：
 
 ```bash
 ros2 run tf2_ros static_transform_publisher --frame-id radar --child-frame-id utlidar_lidar
@@ -1486,7 +1491,7 @@ ros2 run tf2_ros static_transform_publisher --frame-id radar --child-frame-id ut
 
 ##### 5.3.2.3 配置依赖
 
-编辑`package.xml`配置文件，添加如下依赖(`exec_depend`标签表示运行时依赖)：
+编辑[package.xml](./src/base/go2_description/package.xml)配置文件，添加如下依赖(`exec_depend`标签表示运行时依赖)：
 
 ```xml
 <exec_depend>rviz2</exec_depend>
@@ -1499,7 +1504,7 @@ ros2 run tf2_ros static_transform_publisher --frame-id radar --child-frame-id ut
 <exec_depend>unitree_go</exec_depend>
 ```
 
-在`CMakeLists.txt`文件中，添加如下依赖：
+在[CMakeLists.txt](./src/base/go2_description/CMakeLists.txt)文件中，添加如下依赖：
 
 ```cmake
 install(DIRECTORY launch dae urdf meshes DESTINATION share/${PROJECT_NAME})
@@ -1507,16 +1512,16 @@ install(DIRECTORY launch dae urdf meshes DESTINATION share/${PROJECT_NAME})
 
 ##### 5.3.2.4 构建 launch 文件
 
-构建`launch`功能包：在功能包目录下新建`launch`目录，并新建`display.launch.py`
-文件，见[display.launch.py](./src/base/go2_description/launch/display.launch.py)。
+构建`launch`功能包：在功能包目录下新建[launch](./src/base/go2_description/launch/)目录，并新建[display.launch.py](./src/base/go2_description/launch/display.launch.py)
+文件。
 
-在[display.launch.py](./src/base/go2_description/launch/display.launch.py)中：
+其中：
 
 ```python
 go2_description_pkg = get_package_share_directory("go2_description")
 ```
 
-表示获取`go2_description`功能包的路径，这个路径并不是`src`源文件中的路径，而是`colcon`编译后的包安装路径，一般在`工作空间/install/包名/share/包名`目录下，比如这个功能包的路径为`${COLCON_CURRENT_PREFIX}/go2_description/share/go2_description`，其中`${COLCON_CURRENT_PREFIX}`代表`install`安装路径`~/Code/unitree_go2_ws/install`。
+表示获取`go2_description`功能包的路径，这个路径并不是[go2_description](./src/base/go2_description/)原功能包的路径，而是`colcon`编译后的包安装路径，一般在`工作空间/install/包名/share/包名`目录下，比如这个功能包的路径为`${COLCON_CURRENT_PREFIX}/go2_description/share/go2_description`，其中`${COLCON_CURRENT_PREFIX}`代表`install`安装路径`~/Code/unitree_go2_ws/install`。
 
 ```python
 robot_desc = ParameterValue(Command(["xacro ", LaunchConfiguration("urdf_path")]))
@@ -1623,7 +1628,7 @@ Unitree Go2 驱动包相关功能实现策略如下：
 2. 里程计消息发布：订阅机器人状态，获取位姿信息，生成并发布[nav_msgs/Odometry](ros2_msg/nav_msgs-msg-Odometry.msg)消息；
 3. 坐标变化发布：发布`tf`坐标变换，包括程计坐标系`odom`到机器人基坐标系`base`的变换；
 4. 关节状态发布：发布四足机器人关节状态[sensor_msgs/msg/JointState](ros2_msg/sensor_msgs-msg-JointState.msg)，包括关节角度、速度等信息。
-5. 速度指令订阅：订阅[geometry_msgs/msg/Twist](ros2_msg/geometry_msgs-msg-Twist.msg)消息，将速度指令转换为低层控制信号，驱动机器人运动。该功能已在`go2_twist_bridge`及`go2_twist_bridge_py`功能包中分别实现，驱动包的`launch`文件中直接包含相关节点即可。
+5. 速度指令订阅：订阅[geometry_msgs/msg/Twist](ros2_msg/geometry_msgs-msg-Twist.msg)消息，将速度指令转换为低层控制信号，驱动机器人运动。该功能已在[go2_twist_bridge](./src/base/go2_twist_bridge/)及[go2_twist_bridge_py](./src/base/go2_twist_bridge_py/)功能包中分别实现，驱动包的`launch`文件中直接包含相关节点即可。
 
 ##### 5.4.1.3 实现步骤分析
 
@@ -1637,7 +1642,7 @@ Unitree Go2 驱动包相关功能实现策略如下：
 
 ##### 5.4.1.4 准备工作
 
-在终端中进入工作空间的`src/base`目录，调用如下指令分别创建 C++ 功能包和 Python 功能包：
+在终端中进入工作空间的[base](./src/base/)目录，调用如下指令分别创建 C++ 功能包和 Python 功能包：
 
 ```bash
 ros2 pkg create go2_driver --build-type ament_cmake --dependencies rclcpp unitree_go sensor_msgs tf2 tf2_ros geometry_msgs nav_msgs --node-name driver
@@ -1648,7 +1653,7 @@ ros2 pkg create go2_driver_py --build-type ament_python --dependencies rclpy uni
 
 ##### 5.4.2.1 节点实现
 
-在功能包`go2_driver`的`src`目录下，编辑`driver.cpp`文件，用于实现里程计消息发布、广播里程计坐标变换以及发布关节状态信息。见[driver.cpp](./src/base/go2_driver/src/driver.cpp)。
+在功能包[go2_driver](./src/base/go2_driver/)的[src](./src/base/go2_driver/src/)目录下，编辑[driver.cpp](./src/base/go2_driver/src/driver.cpp)文件，用于实现里程计消息发布、广播里程计坐标变换以及发布关节状态信息。
 
 里程计话题为`odom`，其消息数据类型为[nav_msgs/msg/Odometry](ros2_msg/nav_msgs-msg-Odometry.msg)，其数据结构如下所示：
 
@@ -1821,17 +1826,17 @@ Go2 机器人[go2_description.urdf](./src/base/go2_description/urdf/go2_descript
 
 ##### 5.4.2.2 rviz 配置文件
 
-在功能包`go2_driver`目录下新建`rviz`目录。执行上述`go2_description`功能包，并在`rviz2`中配置完成后，点击保存配置至`rviz`目录下，见[go2_driver.rviz](./src/base/go2_driver/rviz/display.rviz)。
+在功能包[go2_driver](./src/base/go2_driver/)目录下新建[rviz](./src/base/go2_driver/rviz/)目录。执行上述[go2_description](./src/base/go2_description/)功能包，并在`rviz2`中配置完成后，点击保存配置至[rviz](./src/base/go2_driver/rviz/)目录下。
 
 ##### 5.4.2.3 配置依赖文件
 
-在功能包`go2_driver`目录下，编辑[CMakeLists.txt](./src/base/go2_driver/CMakeLists.txt)文件，添加如下内容：
+在功能包[go2_driver](./src/base/go2_driver/)目录下，编辑[CMakeLists.txt](./src/base/go2_driver/CMakeLists.txt)文件，添加如下内容：
 
 ```cmake
 install(DIRECTORY launch params rviz DESTINATION share/${PROJECT_NAME}/)
 ```
 
-在功能包`go2_driver`目录下，编辑[package.xml](./src/base/go2_driver/package.xml)文件，添加如下依赖：
+在功能包[go2_driver](./src/base/go2_driver/)目录下，编辑[package.xml](./src/base/go2_driver/package.xml)文件，添加如下依赖：
 
 ```xml
 <exec_depend>ros2launch</exec_depend>
@@ -1839,9 +1844,9 @@ install(DIRECTORY launch params rviz DESTINATION share/${PROJECT_NAME}/)
 
 ##### 5.4.2.4 构建 launch 文件
 
-在功能包目录下新建`launch`目录，并新建[go2_driver_launch.launch.py](./src/base/go2_driver/launch/driver.launch.py)文件。
+在功能包目录下新建[launch](./src/base/go2_driver/launch/)目录，并新建[go2_driver_launch.launch.py](./src/base/go2_driver/launch/driver.launch.py)文件。
 
-其中，由于需要包含[5.3.2 可视化功能实现](#532-可视化功能实现)实现的`go2_description`功能包，因此需要在返回值中包含该`launch`文件，如下所示：
+其中，由于需要包含[5.3.2 可视化功能实现](#532-可视化功能实现)实现的[go2_description](./src/base/go2_description/)功能包，因此需要在返回值中包含该[display.launch.py](./src/base/go2_description/launch/display.launch.py)文件，如下所示：
 
 ```python
 def generate_launch_description():
@@ -1880,7 +1885,7 @@ def generate_launch_description():
 其中，`get_package_share_directory("go2_driver")`将返回`go2_driver`功能包的`share`安装路径(
 `~/Code/unitree_go2_ws/install/go2_driver/share/go2_driver`)。
 
-假设在前面的`go2_description`功能包中，没有对[go2_description.urdf](./src/base/go2_description/urdf/go2_description.urdf)文件中的激光雷达坐标系进行修改，那么可以在`launch`文件中添加[5.3.2.2 配置激光雷达坐标系](#5322-配置激光雷达坐标系)所述的坐标系变换节点，从而实现激光雷达的坐标系映射节点：
+假设在前面的[go2_description](./src/base/go2_description/)功能包中，没有对[go2_description.urdf](./src/base/go2_description/urdf/go2_description.urdf)文件中的激光雷达坐标系进行修改，那么可以在[driver.launch.py](./src/base/go2_driver/launch/driver.launch.py)文件中添加[5.3.2.2 配置激光雷达坐标系](#5322-配置激光雷达坐标系)所述的坐标系变换节点，从而实现激光雷达的坐标系映射节点：
 
 ```python
 def generate_launch_description():
@@ -1895,7 +1900,7 @@ def generate_launch_description():
     ])
 ```
 
-执行上述[5.2.2 C++桥接功能实现](#522-c桥接功能实现)中实现的 C++ 消息桥接功能包`go2_twist_bridge`中的节点，实现速度消息桥接：
+执行上述[5.2.2 C++桥接功能实现](#522-c桥接功能实现)中实现的 C++ 消息桥接功能包[go2_twist_bridge](./src/base/go2_twist_bridge/)中的节点，实现速度消息桥接：
 
 ```python
 def generate_launch_description():
@@ -1909,7 +1914,7 @@ def generate_launch_description():
     ])
 ```
 
-其中，`package="go2_twist_bridge"`表示调用`go2_twist_bridge`功能包；`executable="go2_twist_bridge"`表示执行该功能包下的`go2_twist_bridge`节点(也就是源`cpp`文件的前缀名称)。
+其中，`package="go2_twist_bridge"`表示调用[go2_twist_bridge](./src/base/go2_twist_bridge/)功能包；`executable="go2_twist_bridge"`表示执行该功能包下的`go2_twist_bridge`节点(也就是[go2_twist_bridge.cpp](./src/base/go2_twist_bridge/src/go2_twist_bridge.cpp)源文件的前缀名称)。
 
 同时加入本节中实现的驱动节点`driver`，执行里程计、关节状态消息的发布节点：
 
@@ -1927,17 +1932,17 @@ def generate_launch_description():
 
 ##### 5.4.2.5 构建 params 参数文件
 
-在功能包`go2_driver`目录下，新建`params`目录，并新建[driver_params.yaml](src/base/go2_driver/params/driver_params.yaml)文件，用于配置驱动节点参数。
+在功能包[go2_driver](./src/base/go2_driver/)目录下，新建[params](./src/base/go2_driver/params/)目录，并新建[driver_params.yaml](src/base/go2_driver/params/driver_params.yaml)文件，用于配置驱动节点参数。
 
-将上述`driver`节点编译完成并执行后，在终端中输入如下指令可以看到其相关参数：
+将上述[go2_driver](./src/base/go2_driver/)功能包编译完成并执行后，在终端中输入如下指令可以看到其相关参数：
 
 ```bash
 ros2 param dump /driver
 ```
 
-将输出的参数内容复制到`driver_params.yaml`文件中，并根据需要修改参数值。
+将输出的参数内容复制到[driver_params.yaml](./src/base/go2_driver/params/driver_params.yaml)文件中，并根据需要修改参数值。
 
-在`launch`文件中，为`driver`节点加载参数文件：
+在[driver.launch.py](./src/base/go2_driver/launch/driver.launch.py)文件中，为`driver`节点加载参数文件：
 
 ```python
 Node(
@@ -1956,7 +1961,7 @@ colcon build --packages-select go2_driver
 source ./install/setup.bash
 ```
 
-执行`launch`文件：
+执行[driver.launch.py](./src/base/go2_driver/launch/driver.launch.py)文件：
 
 ```bash
 ros2 launch go2_driver driver.launch.py
@@ -1972,17 +1977,17 @@ ros2 launch go2_driver driver.launch.py
 
 ##### 5.4.3.1 节点实现
 
-在功能包`go2_driver_py`的`go2_driver_py`目录下，编辑[driver_py.py](./src/base/go2_driver_py/go2_driver_py/driver_py.py)文件，实现功能同 C++ 驱动节点实现。
+在功能包[go2_driver_py](./src/base/go2_driver_py/)的[go2_driver_py](./src/base/go2_driver_py/go2_driver_py/)目录下，编辑[driver_py.py](./src/base/go2_driver_py/go2_driver_py/driver_py.py)文件，实现功能同 C++ 驱动节点实现。
 
 #### 5.4.3.2 rviz 配置文件
 
-新建`rviz`文件夹，同理于 C++ 实现，配置并保存[display.rviz](./src/base/go2_driver_py/rviz/display.rviz)文件。
+新建[rviz](./src/base/go2_driver_py/rviz/)文件夹，同理于 C++ 实现，配置并保存[display.rviz](./src/base/go2_driver_py/rviz/display.rviz)文件。
 
 #### 5.4.3.3 配置依赖文件
 
 相比于 C++ 需要编辑[CMakeLists.txt](./src/base/go2_driver/CMakeLists.txt)，从而配置依赖及功能包安装，Python 功能包的依赖和安装需要对功能包路径下的[setup.py](./src/base/go2_driver_py/setup.py)文件进行编辑。
 
-为了将上述添加的`launch`、`params`、`rviz`文件夹几相关文件在`colcon build`后打包至`install`安装目录，需要对其`date_files`文件路径进行指定，如下所示：
+为了将上述添加的[launch](./src/base/go2_driver_py/launch/)、[params](./src/base/go2_driver_py/params/)、[rviz](./src/base/go2_driver_py/rviz/)文件夹及相关文件在`colcon build`后打包至`install`安装目录，需要对文件夹路径进行指定，如下所示：
 
 ```python
 from glob import glob
@@ -2001,19 +2006,19 @@ setup(
 
 ##### 5.4.3.4 构建 launch 文件
 
-在功能包目录下新建`launch`目录，并新建[driver_py.launch.py](./src/base/go2_driver_py/launch/driver_py.launch.py)文件。实现同 C++ 功能包驱动`launch`文件实现。
+在功能包目录下新建[launch](./src/base/go2_driver_py/launch/)目录，并新建[driver_py.launch.py](./src/base/go2_driver_py/launch/driver_py.launch.py)文件。实现同 C++ 功能包驱动[driver.launch.py](./src/base/go2_driver/launch/driver.launch.py)文件实现。
 
 ##### 5.4.3.5 构建 params 参数文件
 
-在功能包`go2_driver_py`目录下，新建`params`目录，并新建[driver_py_params.yaml](src/base/go2_driver_py/params/driver_py_params.yaml)文件，用于配置驱动节点参数。
+在功能包[go2_driver_py](./src/base/go2_driver_py/)目录下，新建[params](./src/base/go2_driver_py/params/)目录，并新建[driver_py_params.yaml](./src/base/go2_driver_py/params/driver_py_params.yaml)文件，用于配置驱动节点参数。
 
-将上述`driver_py`节点编译完成并执行后，在终端中输入如下指令可以看到其相关参数：
+将上述[go2_driver_py](./src/base/go2_driver_py/)功能包编译完成并执行后，在终端中输入如下指令可以看到其相关参数：
 
 ```bash
 ros2 param dump /driver_py
 ```
 
-将输出的参数内容复制到`driver_py_params.yaml`文件中，并根据需要修改参数值。
+将输出的参数内容复制到[driver_py_params.yaml](./src/base/go2_driver_py/params/driver_py_params.yaml)文件中，并根据需要修改参数值。
 
 ##### 5.4.3.6 编译并执行功能包
 
@@ -2063,7 +2068,7 @@ Unitree Go2 避障功能启停相关功能实现策略如下：
 
 ##### 5.5.1.4 准备工作
 
-在终端中进入工作空间的`src/base`目录，调用如下指令创建功能包：
+在终端中进入工作空间的[base](./src/base/)目录，调用如下指令创建功能包：
 
 ```bash
 ros2 pkg create go2_avoid --build-type ament_cmake --dependencies rclcpp --node-name go2_avoid
@@ -2075,7 +2080,7 @@ ros2 pkg create go2_avoid --build-type ament_cmake --dependencies rclcpp --node-
 
 ##### 5.5.2.1 配置依赖文件
 
-编辑功能包`go2_avoid`目录下的[CMakeLists.txt](./src/base/go2_avoid/CMakeLists.txt)文件，添加如下内容：
+编辑功能包[go2_avoid](./src/base/go2_avoid/)目录下的[CMakeLists.txt](./src/base/go2_avoid/CMakeLists.txt)文件，添加如下内容：
 
 ```cmake
 find_package(unitree_sdk2 REQUIRED)
@@ -2087,7 +2092,7 @@ install(TARGETS
         DESTINATION lib/${PROJECT_NAME})
 ```
 
-编辑功能包`go2_avoid`目录下的[package.xml](./src/base/go2_avoid/package.xml)文件，添加如下依赖：
+编辑功能包[go2_avoid](./src/base/go2_avoid/)目录下的[package.xml](./src/base/go2_avoid/package.xml)文件，添加如下依赖：
 
 ```xml
 <exec_depend>unitree_sdk2</exec_depend>
@@ -2095,7 +2100,7 @@ install(TARGETS
 
 ##### 5.5.2.2 独立避障功能实现
 
-在功能包`go2_avoid`的`src`目录下，新建并编辑[go2_avoid_sdk.cpp](./src/base/go2_avoid/src/go2_avoid_sdk.cpp)，实现避障启停功能。
+在功能包[go2_avoid](./src/base/go2_avoid/)的[src](./src/base/go2_avoid/src/)目录下，新建并编辑[go2_avoid_sdk.cpp](./src/base/go2_avoid/src/go2_avoid_sdk.cpp)，实现避障启停功能。
 
 其中：
 
@@ -2104,7 +2109,7 @@ install(TARGETS
 
 ##### 5.5.2.3 launch 文件实现
 
-注意，根据[CMakeLists.txt](./src/base/go2_avoid/CMakeLists.txt)文件，`go2_avoid_sdk.cpp`文件将被编译为独立的可执行文件`go2_avoid_sdk`，并安装在`lib\${PROJECT_NAME}`目录下。因此，在`launch`文件中调用该执行文件时，需要指定其完整路径：
+注意，根据[CMakeLists.txt](./src/base/go2_avoid/CMakeLists.txt)文件，`go2_avoid_sdk.cpp`文件将被编译为独立的可执行文件`go2_avoid_sdk`，并安装在`lib\${PROJECT_NAME}`目录下。因此，在[go2_avoid.launch.py](./src/base/go2_avoid/launch/go2_avoid.launch.py)文件中调用该执行文件时，需要指定其完整路径：
 
 ```python
 sdk_exe = os.path.join(go2_avoid_pkg, "lib", "go2_avoid", "go2_avoid_sdk")
@@ -2160,7 +2165,7 @@ ros2 launch go2_avoid go2_avoid.launch.py go2_net_if:=eno1 enable_avoid:=true
 
 ##### 6.1.1.4 准备工作
 
-终端下进入工作空间的`src/tutorial`目录，调用如下指令分别创建 C++ 功能包和 Python 功能包：
+终端下进入工作空间的[tutorial](./src/tutorial/)目录，调用如下指令分别创建 C++ 功能包和 Python 功能包：
 
 ```bash
 ros2 pkg create go2_tutorial --build-type ament_cmake --dependencies rclcpp unitree_go unitree_api --node-name go2_ctrl
@@ -2169,13 +2174,13 @@ ros2 pkg create go2_tutorial_py --build-type ament_python --dependencies rclpy u
 
 同时分别在两个功能包下都新建`launch`和`params`目录，并做相关配置。
 
-在`go2_tutorial`功能包的[CMakeLists.txt](./src/tutorial/go2_tutorial/CMakeLists.txt)文件中，添加如下内容：
+在[go2_tutorial](./src/tutorial/go2_tutorial/)功能包的[CMakeLists.txt](./src/tutorial/go2_tutorial/CMakeLists.txt)文件中，添加如下内容：
 
 ```cmake
 install(DIRECTORY launch params DESTINATION share/${PROJECT_NAME}/)
 ```
 
-在`go2_tutorial_py`功能包的[setup.py](./src/tutorial/go2_tutorial_py/setup.py)文件中，添加如下内容：
+在[go2_tutorial_py](./src/tutorial/go2_tutorial_py/)功能包的[setup.py](./src/tutorial/go2_tutorial_py/setup.py)文件中，添加如下内容：
 
 ```python
 data_files = [
@@ -2189,7 +2194,7 @@ data_files = [
 
 ##### 6.1.2.1 节点实现
 
-将`./src/base/go2_twist_bridge/include`下的[nlohmann](./src/base/go2_twist_bridge/include/nlohmann)目录及[sport_model.hpp](./src/base/go2_twist_bridge/include/sport_model.hpp)文件，复制到当前功能包的`include`目录下。
+将[go2_twist_bridge/include](./src/base/go2_twist_bridge/include/)下的[nlohmann](./src/base/go2_twist_bridge/include/nlohmann)目录及[sport_model.hpp](./src/base/go2_twist_bridge/include/sport_model.hpp)文件，复制到当前功能包的[include](./src/tutorial/go2_tutorial/include/)目录下。
 
 编辑[go2_ctrl.cpp](./src/tutorial/go2_tutorial/src/go2_ctrl.cpp)文件，实现巡航功能。
 
@@ -2204,7 +2209,7 @@ this->declare_parameter("vz", 0.0);
 
 ##### 6.1.2.2 编写 launch 文件
 
-在`launch`目录下，新建并编辑[go2_ctrl.launch.py](./src/tutorial/go2_tutorial/launch/go2_ctrl.launch.py)。
+在[launch](./src/tutorial/go2_tutorial/launch/)目录下，新建并编辑[go2_ctrl.launch.py](./src/tutorial/go2_tutorial/launch/go2_ctrl.launch.py)。
 
 ##### 6.1.2.3 编译并执行功能包
 
@@ -2236,14 +2241,13 @@ rqt
 
 ##### 6.1.3.1 节点实现
 
-将[sport_model.py](./src/base/go2_twist_bridge_py/go2_twist_bridge_py/sport_model.py)文件，复制到当前功能包的
-`go2_tutorial_py`目录下。
+将[sport_model.py](./src/base/go2_twist_bridge_py/go2_twist_bridge_py/sport_model.py)文件，复制到当前功能包的[go2_tutorial_py](./src/tutorial/go2_tutorial_py/go2_tutorial_py/)目录下。
 
 编辑[go2_ctrl_py.py](./src/tutorial/go2_tutorial_py/go2_tutorial_py/go2_ctrl_py.py)文件，实现巡航功能。同[6.1.2 C++巡航功能实现](#612-c巡航功能实现)。
 
 ##### 6.1.3.2 编写 launch 文件
 
-在`launch`目录下，新建并编辑[go2_ctrl_py.launch.py](./src/tutorial/go2_tutorial/launch/go2_ctrl.launch.py)。
+在[launch](./src/tutorial/go2_tutorial/launch/)目录下，新建并编辑[go2_ctrl_py.launch.py](./src/tutorial/go2_tutorial/launch/go2_ctrl.launch.py)。
 
 ##### 6.1.3.3 编译并执行功能包
 
@@ -2281,14 +2285,13 @@ colcon build --packages-select go2_tutorial_py
 
 ##### 6.1.5.1 节点实现
 
-在功能包`src`目录下，新建并编辑 C++ 文件[go2_state.cpp](./src/tutorial/go2_tutorial/src/go2_state.cpp)。
+在功能包[go2_tutorial](./src/tutorial/go2_tutorial/)目录下，新建并编辑 C++ 文件[go2_state.cpp](./src/tutorial/go2_tutorial/src/go2_state.cpp)。
 
 ##### 6.1.5.2 编写 launch 和 params 文件
 
-在`launch`目录下，新建并编辑[go2_state.launch.py](./src/tutorial/go2_tutorial/launch/go2_state.launch.py)。
+在[launch](./src/tutorial/go2_tutorial/launch/)目录下，新建并编辑[go2_state.launch.py](./src/tutorial/go2_tutorial/launch/go2_state.launch.py)。
 
-该`launch`
-文件加载了机器人驱动且启动了位置获取节点，后者还加载了[go2_state_params.yaml](./src/tutorial/go2_tutorial/params/go2_state_params.yaml)文件。
+该[go2_state.launch.py](./src/tutorial/go2_tutorial/launch/go2_state.launch.py)文件加载了机器人驱动且启动了位置获取节点，后者还加载了[go2_state_params.yaml](./src/tutorial/go2_tutorial/params/go2_state_params.yaml)文件。
 
 ##### 6.1.5.3 编辑配置文件
 
@@ -2335,14 +2338,13 @@ ros2 launch go2_tutorial go2_state.launch.py
 
 ##### 6.1.6.1 节点实现
 
-在功能包`go2_tutorial`目录下，新建并编辑 py 文件[go2_state_py.py](./src/tutorial/go2_tutorial_py/go2_tutorial_py/go2_state_py.py)。
+在功能包[go2_tutorial_py](./src/tutorial/go2_tutorial_py/go2_tutorial_py/)目录下，新建并编辑 py 文件[go2_state_py.py](./src/tutorial/go2_tutorial_py/go2_tutorial_py/go2_state_py.py)。
 
 ##### 6.1.6.2 编写 launch 和 params 文件
 
-在`launch`目录下，新建并编辑[go2_state_py.launch.py](./src/tutorial/go2_tutorial_py/launch/go2_state_py.launch.py)。
+在[launch](./src/tutorial/go2_tutorial_py/launch/)目录下，新建并编辑[go2_state_py.launch.py](./src/tutorial/go2_tutorial_py/launch/go2_state_py.launch.py)。
 
-该`launch`
-文件加载了机器人驱动且启动了位置获取节点，后者还加载了[go2_state_py_params.yaml](./src/tutorial/go2_tutorial_py/params/go2_state_py_params.yaml)文件。
+该[go2_state_py.launch.py](./src/tutorial/go2_tutorial_py/launch/go2_state_py.launch.py)文件加载了机器人驱动且启动了位置获取节点，后者还加载了[go2_state_py_params.yaml](./src/tutorial/go2_tutorial_py/params/go2_state_py_params.yaml)文件。
 
 ##### 6.1.6.3 编辑配置文件
 
@@ -2400,7 +2402,7 @@ entry_points = {
 
 ##### 6.2.1.4 准备工作
 
-终端中进入工作空间的`src/tutorial`目录，调用如下指令分别创建 C++ 功能包和 Python 功能包：
+终端中进入工作空间的[tutorial](./src/tutorial/)目录，调用如下指令分别创建 C++ 功能包和 Python 功能包：
 
 ```bash
 ros2 pkg create go2_tutorial_inter
@@ -2417,7 +2419,7 @@ ros2 pkg create go2_tutorial_inter
 
 ##### 6.2.2.1 创建并编辑.srv 文件
 
-在功能包`go2_tutorial_inter`目录下，新建`srv`目录，并在该目录下新建[Cruising.srv](./src/tutorial/go2_tutorial_inter/srv/Cruising.srv)，在文件中输入如下内容：
+在功能包[go2_tutorial_inter](./src/tutorial/go2_tutorial_inter/)目录下，新建[srv](./src/tutorial/go2_tutorial_inter/srv/)目录，并在该目录下新建[Cruising.srv](./src/tutorial/go2_tutorial_inter/srv/Cruising.srv)，在文件中输入如下内容：
 
 ```srv
 int32 flag
@@ -2431,7 +2433,7 @@ geometry_msgs/Point point
 
 ##### 6.2.2.2 编辑配置文件
 
-在功能包`go2_tutorial_inter`目录下，编辑[package.xml](./src/tutorial/go2_tutorial_inter/package.xml)文件，添加如下依赖：
+在功能包[go2_tutorial_inter](./src/tutorial/go2_tutorial_inter/)目录下，编辑[package.xml](./src/tutorial/go2_tutorial_inter/package.xml)文件，添加如下依赖：
 
 ```xml
 <depend>geometry_msgs</depend>
@@ -2489,7 +2491,7 @@ geometry_msgs/Point point
 
 ##### 6.2.3.1 服务端节点实现
 
-在功能包`go2_tutorial`的`src`目录下，新建并编辑 C++ 文件[go2_cruising_server.cpp](./src/tutorial/go2_tutorial/src/go2_cruising_server.cpp)。
+在功能包[go2_tutorial](./src/tutorial/go2_tutorial/)的[src](./src/tutorial/go2_tutorial/src/)目录下，新建并编辑 C++ 文件[go2_cruising_server.cpp](./src/tutorial/go2_tutorial/src/go2_cruising_server.cpp)。
 
 其中，服务端节点需要启动服务器，并实现服务回调函数，用于处理客户端请求并返回响应结果：
 
@@ -2545,7 +2547,7 @@ this->param_client_->set_parameters({
 
 ##### 6.2.3.2 客户端节点实现
 
-在功能包`go2_tutorial`的`src`目录下，新建并编辑 C++ 文件[go2_cruising_client.cpp](./src/tutorial/go2_tutorial/src/go2_cruising_client.cpp)。
+在功能包[go2_tutorial](./src/tutorial/go2_tutorial/)的[src](./src/tutorial/go2_tutorial/src/)目录下，新建并编辑 C++ 文件[go2_cruising_client.cpp](./src/tutorial/go2_tutorial/src/go2_cruising_client.cpp)。
 
 其中，由于客户端节点不需要持续运行，因此可以通过`auto client = std::make_shared<Go2CruisingClient>()`方式创建节点，并通过`rclcpp::spin_until_future_complete`函数阻塞等待服务响应结果：
 
@@ -2585,7 +2587,7 @@ if (rclcpp::spin_until_future_complete(client, response_future) == rclcpp::Futur
 
 ##### 6.2.3.3 编写 launch 和 params 文件
 
-在`launch`目录下，新建并编辑[go2_cruising.launch.py](./src/tutorial/go2_tutorial/launch/go2_cruising.launch.py)文件。在`params`目录下，新建并编辑[go2_cruising_params.yaml](./src/tutorial/go2_tutorial/params/go2_cruising_params.yaml)。
+在[launch](./src/tutorial/go2_tutorial/launch/)目录下，新建并编辑[go2_cruising.launch.py](./src/tutorial/go2_tutorial/launch/go2_cruising.launch.py)文件。在[params](./src/tutorial/go2_tutorial/params/)目录下，新建并编辑[go2_cruising_params.yaml](./src/tutorial/go2_tutorial/params/go2_cruising_params.yaml)。
 
 ##### 6.2.3.4 编辑配置文件
 
@@ -2671,7 +2673,7 @@ from go2_tutorial_inter.srv import Cruising
 
 ##### 6.2.4.1 服务端节点实现
 
-在功能包`go2_tutorial_py`的`go2_tutorial_py`目录下，新建并编辑[go2_cruising_server_py.py](./src/tutorial/go2_tutorial_py/go2_tutorial_py/go2_cruising_server_py.py)文件。
+在功能包[go2_tutorial_py](./src/tutorial/go2_tutorial_py/)的[go2_tutorial_py](./src/tutorial/go2_tutorial_py/go2_tutorial_py/)目录下，新建并编辑[go2_cruising_server_py.py](./src/tutorial/go2_tutorial_py/go2_tutorial_py/go2_cruising_server_py.py)文件。
 
 其中参数客户端的创建与 C++ 略有不同：
 
@@ -2693,13 +2695,13 @@ self.param_client_ = self.create_client(SetParameters, "/go2_ctrl_py/set_paramet
 
 ##### 6.2.4.2 客户端节点实现
 
-在功能包`go2_tutorial_py`的`go2_tutorial_py`目录下，新建并编辑[go2_cruising_client_py.py](./src/tutorial/go2_tutorial_py/go2_tutorial_py/go2_cruising_client_py.py)文件。
+在功能包[go2_tutorial_py](./src/tutorial/go2_tutorial_py/)的[go2_tutorial_py](./src/tutorial/go2_tutorial_py/go2_tutorial_py/)目录下，新建并编辑[go2_cruising_client_py.py](./src/tutorial/go2_tutorial_py/go2_tutorial_py/go2_cruising_client_py.py)文件。
 
 同 C++ 实现[6.2.3.2 客户端节点实现](#6232-客户端节点实现)。
 
 ##### 6.2.4.3 编写 launch 和 params 文件
 
-在`launch`目录下，新建并编辑[go2_cruising_py.launch.py](./src/tutorial/go2_tutorial_py/launch/go2_cruising_py.launch.py)文件。在`params`目录下，新建并编辑[go2_cruising_py_params.yaml](./src/tutorial/go2_tutorial_py/params/go2_cruising_py_params.yaml)。
+在[launch](./src/tutorial/go2_tutorial_py/launch/)目录下，新建并编辑[go2_cruising_py.launch.py](./src/tutorial/go2_tutorial_py/launch/go2_cruising_py.launch.py)文件。在[params](./src/tutorial/go2_tutorial_py/params/)目录下，新建并编辑[go2_cruising_py_params.yaml](./src/tutorial/go2_tutorial_py/params/go2_cruising_py_params.yaml)。
 
 实现同 C++ 实现[6.2.3.3 编写 launch 和 params 文件](#6233-编写launch和params文件)。
 
@@ -2776,7 +2778,7 @@ entry_points = {
 
 ##### 6.3.2.1 创建并编辑.action 文件
 
-在功能包`go2_tutorial_inter`目录下，新建`action`目录，并在该目录下新建[Nav.action](./src/tutorial/go2_tutorial_inter/action/Nav.action)，在文件中输入如下内容：
+在功能包[go2_tutorial_inter](./src/tutorial/go2_tutorial_inter/)目录下，新建[action](./src/tutorial/go2_tutorial_inter/action/)目录，并在该目录下新建[Nav.action](./src/tutorial/go2_tutorial_inter/action/Nav.action)，在文件中输入如下内容：
 
 ```action
 # Request Goal pose
@@ -2794,7 +2796,7 @@ float32 remaining_yaw_error
 
 ##### 6.3.2.2 编辑配置文件
 
-在功能包`go2_tutorial_inter`目录下，编辑[package.xml](./src/tutorial/go2_tutorial_inter/package.xml)文件，添加如下依赖：
+在功能包[go2_tutorial_inter](./src/tutorial/go2_tutorial_inter/)目录下，编辑[package.xml](./src/tutorial/go2_tutorial_inter/package.xml)文件，添加如下依赖：
 
 ```xml
 <buildtool_depend>rosidl_default_generator</buildtool_depend>
@@ -2864,7 +2866,7 @@ float32 remaining_yaw_error
 
 ##### 6.3.3.1 服务端节点实现
 
-在功能包`go2_tutorial`的`src`目录下，新建并编辑 C++ 文件[go2_nav_server.cpp](./src/tutorial/go2_tutorial/src/go2_nav_server.cpp)。
+在功能包[go2_tutorial](./src/tutorial/go2_tutorial/)的[src](./src/tutorial/go2_tutorial/src/)目录下，新建并编辑 C++ 文件[go2_nav_server.cpp](./src/tutorial/go2_tutorial/src/go2_nav_server.cpp)。
 
 创建动作服务器如下所示：
 
@@ -2909,7 +2911,7 @@ void executable_cb(std::shared_ptr<ServerGoalHandle<go2_tutorial_inter::action::
 
 ##### 6.3.3.2 客户端节点实现
 
-在功能包`go2_tutorial`的`src`目录下，新建并编辑 C++ 文件[go2_nav_client.cpp](./src/tutorial/go2_tutorial/src/go2_nav_client.cpp)。
+在功能包[go2_tutorial](./src/tutorial/go2_tutorial/)的[src](./src/tutorial/go2_tutorial/src/)目录下，新建并编辑 C++ 文件[go2_nav_client.cpp](./src/tutorial/go2_tutorial/src/go2_nav_client.cpp)。
 
 注意客户端节点类构造函数的写法：
 
@@ -2944,9 +2946,9 @@ void result_callback(const rclcpp_action::ClientGoalHandle<go2_tutorial_inter::a
 
 ##### 6.3.3.3 编写 launch 和 params 文件
 
-在`launch`目录下，新建并编辑[go2_nav.launch.py](./src/tutorial/go2_tutorial/launch/go2_nav.launch.py)文件。
+在[launch](./src/tutorial/go2_tutorial/launch/)目录下，新建并编辑[go2_nav.launch.py](./src/tutorial/go2_tutorial/launch/go2_nav.launch.py)文件。
 
-在`params`目录下，新建并编辑[go2_nav_server_params.yaml](./src/tutorial/go2_tutorial/params/go2_nav_server_params.yaml)文件及[go2_nav_client_params.yaml](./src/tutorial/go2_tutorial/params/go2_nav_client_params.yaml)文件。
+在[params](./src/tutorial/go2_tutorial/params/)目录下，新建并编辑[go2_nav_server_params.yaml](./src/tutorial/go2_tutorial/params/go2_nav_server_params.yaml)文件及[go2_nav_client_params.yaml](./src/tutorial/go2_tutorial/params/go2_nav_client_params.yaml)文件。
 
 ##### 6.3.3.4 编辑配置文件
 
@@ -3033,17 +3035,17 @@ Go2 开始导航，并连续反馈剩余距离，到达目标点后会结束导�
 
 ##### 6.3.4.1 服务端节点实现
 
-在功能包`go2_tutorial_py`的`go2_tutorial_py`目录下，新建并编辑[go2_nav_server_py.py](./src/tutorial/go2_tutorial_py/go2_tutorial_py/go2_nav_server_py.py)文件。
+在功能包[go2_tutorial_py](./src/tutorial/go2_tutorial_py/)的[go2_tutorial_py](./src/tutorial/go2_tutorial_py/go2_tutorial_py/)目录下，新建并编辑[go2_nav_server_py.py](./src/tutorial/go2_tutorial_py/go2_tutorial_py/go2_nav_server_py.py)文件。
 
 ##### 6.3.4.2 客户端节点实现
 
-在功能包`go2_tutorial_py`的`go2_tutorial_py`目录下，新建并编辑[go2_nav_client_py.py](./src/tutorial/go2_tutorial_py/go2_tutorial_py/go2_nav_client_py.py)文件。
+在功能包[go2_tutorial_py](./src/tutorial/go2_tutorial_py/)的[go2_tutorial_py](./src/tutorial/go2_tutorial_py/go2_tutorial_py/)目录下，新建并编辑[go2_nav_client_py.py](./src/tutorial/go2_tutorial_py/go2_tutorial_py/go2_nav_client_py.py)文件。
 
 ##### 6.3.4.3 编写 launch 和 params 文件
 
-在`launch`目录下，新建并编辑[go2_nav_py.launch.py](./src/tutorial/go2_tutorial_py/launch/go2_nav_py.launch.py)文件。
+在[launch](./src/tutorial/go2_tutorial_py/launch/)目录下，新建并编辑[go2_nav_py.launch.py](./src/tutorial/go2_tutorial_py/launch/go2_nav_py.launch.py)文件。
 
-在`params`目录下，新建并编辑[go2_nav_server_py_params.yaml](./src/tutorial/go2_tutorial_py/params/go2_nav_server_py_params.yaml)文件及[go2_nav_client_py_params.yaml](./src/tutorial/go2_tutorial_py/params/go2_nav_client_py_params.yaml)文件。
+在[params](./src/tutorial/go2_tutorial_py/params/)目录下，新建并编辑[go2_nav_server_py_params.yaml](./src/tutorial/go2_tutorial_py/params/go2_nav_server_py_params.yaml)文件及[go2_nav_client_py_params.yaml](./src/tutorial/go2_tutorial_py/params/go2_nav_client_py_params.yaml)文件。
 
 ##### 6.3.4.4 编辑配置文件
 
@@ -3611,3 +3613,147 @@ ros2 run tf2_ros tf2_echo lidar body
 ```
 
 如果看到`map -> lidar`只是小幅变化，而`lidar -> body`在 Go2 运动过程中变化较大，则说明 TF 树对应正确。
+
+#### 7.4.2 融合全局定位与机器人低层状态
+
+##### 7.4.2.1 go2_driver 功能包修改
+
+在[go2_driver](./src/base/go2_avoid/)功能包中，修改[driver.cpp](./src/base/go2_driver/src/driver.cpp)文件，关闭`odom`里程计数据发布，注释如下代码行：
+
+```cpp
+// odom_frame_ = this->get_parameter("odom_frame").as_string();
+// mode_sub_ = this->create_subscription<unitree_go::msg::SportModeState>(
+//     "/lf/sportmodestate", 10, std::bind(&Driver::mode_cb, this, _1));
+// odom_pub_ = this->create_publisher<nav_msgs::msg::Odometry>("odom", 10);
+// void mode_cb(const unitree_go::msg::SportModeState::SharedPtr mode)
+// {
+//  ....
+// }
+```
+
+修改[driver.launch.py](./src/base/go2_driver/launch/driver.launch.py)文件：
+
+```python
+def generate_launch_description():
+    ...
+    mid360_driver_pkg = get_package_share_directory("livox_ros_driver2")
+    ...
+
+    return LaunchDescription(
+        [
+          ...
+          # Node(
+          #     package="tf2_ros",
+          #     executable="static_transform_publisher",
+          #     arguments=["--frame-id", "radar", "--child-frame-id", "utlidar_lidar"],
+          # ),
+          IncludeLaunchDescription(
+              launch_description_source=PythonLaunchDescriptionSource(
+                  launch_file_path=os.path.join(
+                      mid360_driver_pkg, "launch_ROS2", "msg_MID360_launch.py"
+                  )
+              ),
+          ),
+          ...
+        ]
+      )
+```
+
+同时修改[driver_params.yaml](./src/base/go2_driver/params/driver_params.yaml)文件，注释如下代码行：
+
+```yaml
+# odom_frame: odom
+```
+
+修改 rviz2 配置文件，见[display.rviz](./src/base/go2_driver/rviz/display.rviz)。
+
+##### 7.4.2.2 go2_description 功能包修改
+
+修改[go2_description](./src/base/go2_description/)功能包中的 Go2 URDF 定义文件[go2_description.urdf](./src/base/go2_description/urdf/go2_description.urdf)，添加对`body`坐标系的定义，同时为了性能，关闭 Go2 自身雷达`radar`：
+
+```xml
+<?xml version="1.0" encoding="utf-8"?>
+<robot
+  name="go2_description">
+  <link name="body"/>
+  <joint name="body_to_base" type="fixed">
+    <parent link="body"/>
+    <child link="base"/>
+    <origin xyz="-0.157 0 -0.146" rpy="0 -0.209439510 0"/>
+  </joint>
+  ...
+  <!-- <link
+    name="radar">
+    <inertial>
+      <origin
+        xyz="0 0 0"
+        rpy="0 0 0" />
+      <mass
+        value="0" />
+      <inertia
+        ixx="0"
+        ixy="0"
+        ixz="0"
+        iyy="0"
+        iyz="0"
+        izz="0" />
+    </inertial>
+  </link>
+  <joint
+    name="radar_joint"
+    type="fixed">
+    <origin
+      xyz="0.28945 0 -0.046825"
+      rpy="0 2.8782 0" />
+    <parent
+      link="base" />
+    <child
+      link="radar" />
+    <axis
+      xyz="0 0 0" />
+  </joint> -->
+```
+
+`body -> base`的外参根据实际安装位置进行修改。
+
+##### 7.4.2.3 创建 go2_localizer 功能包
+
+在[map](./src/map/)目录下，执行如下指令创建[go2_localizer](./src/map/go2_localizer/)功能包：
+
+```bash
+colcon create pkg go2_localizer --build-type ament_cmake
+```
+
+创建[go2_localizer_launch.py](./src/map/go2_localizer/launch/go2_localizer.launch.py)文件：
+
+```python
+mkdir -p ./go2_localizer/launch
+touch .go2_localizer/launch/go2_localizer.launch.py
+```
+
+修改[package.xml](./src/map/go2_localizer/package.xml)文件，添加依赖：
+
+```xml
+<depend>ros2launch</depend>
+```
+
+##### 7.4.2.3 编译并执行功能包
+
+在终端中进入工作空间根目录，编译[go2_driver](./src/base/go2_driver/)、[go2_description](./src/base/go2_description/)以及[go2_localizer](./src/map/go2_localizer/)功能包：
+
+```bash
+colcon build --packages-select go2_driver go2_description go2_localizer
+source ./install/setup.bash
+```
+
+执行[go2_localizer](./src/map/go2_localizer/)功能包：
+
+```bash
+ros2 launch go2_localizer go2_localizer.launch.py
+```
+
+测试结果如下所示：
+
+<a id="localizer_test_gif"></a>
+
+![Go2定位测试](./readme_image/22.gif)
