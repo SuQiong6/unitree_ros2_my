@@ -37,19 +37,19 @@ public:
         RCLCPP_INFO(this->get_logger(), "Go2 Driver node started!");
         // 声明参数
         this->declare_parameter("publish_odom_tf", true);
-        this->declare_parameter("odom_frame", "odom");
+        // this->declare_parameter("odom_frame", "odom");
         this->declare_parameter("base_frame", "base");
         // 获取参数
-        odom_frame_ = this->get_parameter("odom_frame").as_string();
+        // odom_frame_ = this->get_parameter("odom_frame").as_string();
         base_frame_ = this->get_parameter("base_frame").as_string();
         publish_tf_ = this->get_parameter("publish_odom_tf").as_bool();
         // 坐标变换广播器
         tf_bro_ = std::make_unique<tf2_ros::TransformBroadcaster>(*this);
         // 高层状态订阅器
-        mode_sub_ = this->create_subscription<unitree_go::msg::SportModeState>(
-            "/lf/sportmodestate", 10, std::bind(&Driver::mode_cb, this, _1));
+        // mode_sub_ = this->create_subscription<unitree_go::msg::SportModeState>(
+        //     "/lf/sportmodestate", 10, std::bind(&Driver::mode_cb, this, _1));
         // 里程计发布器
-        odom_pub_ = this->create_publisher<nav_msgs::msg::Odometry>("odom", 10);
+        // odom_pub_ = this->create_publisher<nav_msgs::msg::Odometry>("odom", 10);
         // 关节状态发布器
         joint_state_pub_ = this->create_publisher<sensor_msgs::msg::JointState>("joint_states", 10);
         // 低层状态订阅器
@@ -75,53 +75,53 @@ private:
     // 坐标系参数
     std::string odom_frame_, base_frame_;
     // 高层状态订阅器回调函数
-    void mode_cb(const unitree_go::msg::SportModeState::SharedPtr mode)
-    {
-        // 读取高层状态数据unitree_go/msg/SportModeState数据转换为nav_msgs/msg/Odometry里程计数据并发布
-        nav_msgs::msg::Odometry odom;
-        // 组织里程计数据
-        // 消息头
-        odom.header.stamp.sec = mode->stamp.sec;
-        odom.header.stamp.nanosec = mode->stamp.nanosec;
-        odom.header.frame_id = odom_frame_; // 里程计坐标系
-        odom.child_frame_id = base_frame_;  // 机器人基坐标系
-        // 位姿
-        odom.pose.pose.position.x = mode->position[0];
-        odom.pose.pose.position.y = mode->position[1];
-        odom.pose.pose.position.z = mode->position[2];
-        odom.pose.pose.orientation.w = mode->imu_state.quaternion[0];
-        odom.pose.pose.orientation.x = mode->imu_state.quaternion[1];
-        odom.pose.pose.orientation.y = mode->imu_state.quaternion[2];
-        odom.pose.pose.orientation.z = mode->imu_state.quaternion[3];
-        // 速度
-        odom.twist.twist.linear.x = mode->velocity[0];
-        odom.twist.twist.linear.y = mode->velocity[1];
-        odom.twist.twist.linear.z = mode->velocity[2];
-        odom.twist.twist.angular.z = mode->yaw_speed;
-        // 发布nav_msgs/msg/Odometry里程计消息
-        odom_pub_->publish(odom);
+    // void mode_cb(const unitree_go::msg::SportModeState::SharedPtr mode)
+    // {
+    // 读取高层状态数据unitree_go/msg/SportModeState数据转换为nav_msgs/msg/Odometry里程计数据并发布
+    // nav_msgs::msg::Odometry odom;
+    // 组织里程计数据
+    // 消息头
+    // odom.header.stamp.sec = mode->stamp.sec;
+    // odom.header.stamp.nanosec = mode->stamp.nanosec;
+    // odom.header.frame_id = odom_frame_; // 里程计坐标系
+    // odom.child_frame_id = base_frame_;  // 机器人基坐标系
+    // 位姿
+    // odom.pose.pose.position.x = mode->position[0];
+    // odom.pose.pose.position.y = mode->position[1];
+    // odom.pose.pose.position.z = mode->position[2];
+    // odom.pose.pose.orientation.w = mode->imu_state.quaternion[0];
+    // odom.pose.pose.orientation.x = mode->imu_state.quaternion[1];
+    // odom.pose.pose.orientation.y = mode->imu_state.quaternion[2];
+    // odom.pose.pose.orientation.z = mode->imu_state.quaternion[3];
+    // 速度
+    // odom.twist.twist.linear.x = mode->velocity[0];
+    // odom.twist.twist.linear.y = mode->velocity[1];
+    // odom.twist.twist.linear.z = mode->velocity[2];
+    // odom.twist.twist.angular.z = mode->yaw_speed;
+    // 发布nav_msgs/msg/Odometry里程计消息
+    // odom_pub_->publish(odom);
 
-        // 判断是否发布坐标变换
-        if (!publish_tf_)
-        {
-            return;
-        }
-        // 发布坐标变换
-        // 组织坐标变换数据geometry_msgs/msg/TransformStamped
-        geometry_msgs::msg::TransformStamped transform;
-        // transform.header.stamp = this->now();
-        transform.header.stamp = rclcpp::Time(mode->stamp.sec, mode->stamp.nanosec);
-        transform.header.frame_id = odom_frame_;
-        transform.child_frame_id = base_frame_;
-        // 设置两坐标系之间的偏移量
-        transform.transform.translation.x = odom.pose.pose.position.x;
-        transform.transform.translation.y = odom.pose.pose.position.y;
-        transform.transform.translation.z = odom.pose.pose.position.z;
-        // 设置两坐标系之间的旋转变换
-        transform.transform.rotation = odom.pose.pose.orientation;
-        // 广播坐标系变换
-        tf_bro_->sendTransform(transform);
-    }
+    // 判断是否发布坐标变换
+    // if (!publish_tf_)
+    // {
+    //     return;
+    // }
+    // 发布坐标变换
+    // 组织坐标变换数据geometry_msgs/msg/TransformStamped
+    // geometry_msgs::msg::TransformStamped transform;
+    // transform.header.stamp = this->now();
+    // transform.header.stamp = rclcpp::Time(mode->stamp.sec, mode->stamp.nanosec);
+    // transform.header.frame_id = odom_frame_;
+    // transform.child_frame_id = base_frame_;
+    // 设置两坐标系之间的偏移量
+    // transform.transform.translation.x = odom.pose.pose.position.x;
+    // transform.transform.translation.y = odom.pose.pose.position.y;
+    // transform.transform.translation.z = odom.pose.pose.position.z;
+    // 设置两坐标系之间的旋转变换
+    // transform.transform.rotation = odom.pose.pose.orientation;
+    // 广播坐标系变换
+    // tf_bro_->sendTransform(transform);
+    // }
 
     // 低层状态订阅器回调函数
     void low_state_cb(const unitree_go::msg::LowState::SharedPtr low_state)

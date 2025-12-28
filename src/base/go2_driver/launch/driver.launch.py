@@ -74,14 +74,14 @@ def generate_launch_description():
                 condition=IfCondition(LaunchConfiguration("use_rviz")),
             ),
             # 4. 激光雷达坐标系映射节点
-            Node(
-                package="tf2_ros",
-                executable="static_transform_publisher",
-                arguments=["--frame-id", "radar", "--child-frame-id", "utlidar_lidar"],
-            ),
+            # Node(
+            #     package="tf2_ros",
+            #     executable="static_transform_publisher",
+            #     arguments=["--frame-id", "radar", "--child-frame-id", "utlidar_lidar"],
+            # ),
             # 5. 速度消息桥接节点
             Node(package="go2_twist_bridge", executable="go2_twist_bridge"),
-            # 6. 里程计消息发布节点
+            # 6. 驱动发布节点
             Node(
                 package="go2_driver",
                 executable="driver",
@@ -93,32 +93,9 @@ def generate_launch_description():
             IncludeLaunchDescription(
                 launch_description_source=PythonLaunchDescriptionSource(
                     launch_file_path=os.path.join(
-                        mid360_driver_pkg, "launch_ROS2", "rviz_MID360_launch.py"
+                        mid360_driver_pkg, "launch_ROS2", "msg_MID360_launch.py"
                     )
                 ),
-            ),
-            # 8. Mid360坐标系映射节点
-            Node(
-                package="tf2_ros",
-                executable="static_transform_publisher",
-                arguments=[
-                    "--frame-id",
-                    "base",
-                    "--child-frame-id",
-                    "livox_frame",
-                    "--x",
-                    "0.157",
-                    "--y",
-                    "0.0",
-                    "--z",
-                    "0.146",
-                    "--roll",
-                    "0.0",
-                    "--pitch",
-                    "0.20943951023931953",
-                    "--yaw",
-                    "0.0",
-                ],
             ),
         ]
     )

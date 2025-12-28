@@ -1,6 +1,12 @@
 <?xml version="1.0" encoding="utf-8"?>
 <robot
   name="go2_description">
+  <link name="body"/>
+  <joint name="body_to_base" type="fixed">
+    <parent link="body"/>
+    <child link="base"/>
+    <origin xyz="-0.157 0 -0.146" rpy="0 -0.209439510 0"/>
+  </joint>
   <link
     name="base">
     <inertial>
@@ -1180,7 +1186,7 @@
     <axis
       xyz="0 0 0" />
   </joint>
-  <link
+  <!-- <link
     name="radar">
     <inertial>
       <origin
@@ -1209,5 +1215,5 @@
       link="radar" />
     <axis
       xyz="0 0 0" />
-  </joint>
+  </joint> -->
 </robot>
