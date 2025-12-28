@@ -19,7 +19,7 @@ def generate_launch_description():
             launch_file_path=os.path.join(go2_driver_pkg, "launch", "driver.launch.py")
         ),
         launch_arguments={
-            "use_rviz": "false",
+            "use_rviz": "true",
         }.items(),
     )
     # localizer包安装路径
