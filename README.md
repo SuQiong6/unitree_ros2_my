@@ -225,8 +225,9 @@
       - [7.4.2 融合全局定位与机器人低层状态](#742-融合全局定位与机器人低层状态)
         - [7.4.2.1 go2\_driver 功能包修改](#7421-go2_driver-功能包修改)
         - [7.4.2.2 go2\_description 功能包修改](#7422-go2_description-功能包修改)
-        - [7.4.2.3 创建 go2\_localizer 功能包](#7423-创建-go2_localizer-功能包)
-        - [7.4.2.3 编译并执行功能包](#7423-编译并执行功能包)
+        - [7.4.2.3 创建 basefootprint 功能包](#7423-创建-basefootprint-功能包)
+        - [7.4.2.4 创建 go2\_localizer 功能包](#7424-创建-go2_localizer-功能包)
+        - [7.4.2.5 编译并执行 go2\_localizer 功能包](#7425-编译并执行-go2_localizer-功能包)
       - [7.4.3 制作 2D 栅格化地图](#743-制作-2d-栅格化地图)
 
 ## 第一章 Go2 Pro 破解开启权限
@@ -3383,7 +3384,7 @@ ros2 launch fastlio2 lio_launch.py
 imu_topic: /livox/imu # IMU话题
 lidar_topic: /livox/lidar # 点云话题
 body_frame: body # 机体坐标系(滤波器内部坐标系)
-world_frame: lidar # 世界坐标系
+world_frame: odom # 世界坐标系
 print_time_cost: false # 打印每一帧处理耗时
 
 lidar_filter_num: 2 # 点云下采样强度(越大点云越稀疏)
@@ -3416,13 +3417,19 @@ t_il: [0.0, 0.0, 0.0] # IMU -> Lidar平移向量
 lidar_cov_inv: 1000.0 # 雷达测量权重(点云协方差矩阵的逆，值越大越信任点云，反之越信任IMU)
 ```
 
+为了方便坐标系管理，这里将`world_frame`设置为`odom`，同时也需要修改`fastilo2`功能包中的源文件`./fastlio2/src/lio_node.cpp`，将其中的`world_frame`修改为`odom`：
+
+```c++
+std::string world_frame = "odom";
+```
+
 进入`pgo`工作空间目录，修改配置文件`./config/pgo.yaml`如下所示：
 
 ```yaml
 cloud_topic: /fastlio2/body_cloud # 用来回环匹配的点云话题
 odom_topic: /fastlio2/lio_odom #  前端里程计位姿话题
 map_frame: map # PGO输出的全局坐标系
-local_frame: lidar # 前端里程计所在的局部坐标系
+local_frame: odom # 前端里程计所在的局部坐标系
 
 key_pose_delta_deg: 10 # 关键帧旋转阈值(单位: 度，旋转超过阈值触发新的关键帧)
 key_pose_delta_trans: 0.5 # 关键帧位移阈值(单位: 米，位移超过阈值触发新的关键帧)
@@ -3432,6 +3439,12 @@ loop_score_tresh: 0.15 # 回环检测分数阈值(单位: 米，回环匹配分�
 loop_submap_half_range: 5 # 构建回环子地图范围(单位: 米，构建半径为 10 米的子地图用于回环匹配)
 submap_resolution: 0.1 # 回环子地图voxel滤波分辨率(单位: 米，值越小点云越密集，处理越慢)
 min_loop_detect_duration: 5.0 # 回环连续成立的最短时间(单位: 秒，连续检测到回环超过阈值认为回环成立)
+```
+
+同理修改`pgo`功能包中的源文件`./pgo/src/pgo_node.cpp`，将其中的`local_frame`修改为`odom`：
+
+```c++
+std::string local_frame = "odom";
 ```
 
 进入`FASTLIO2_ROS2`工作空间根目录，重新编译`fastlio2`和`pgo`功能包：
@@ -3489,7 +3502,7 @@ CloudCompare map.ply
 - 粗配准与精配准相结合：采用两阶段的点云配准方法，先进行粗配准以快速估计位姿，然后通过精配准进一步
 - 发布重定位结果，即：`map -> odom`的变换关系。
 
-功能包的`launch`文件，由于同时也启动了`fastlio2`功能包，因此也输出了`odom -> livox_frame`的变换关系。结合两者即可得到`map -> odom -> livox_frame`的全局定位结果。
+功能包的`launch`文件，由于同时也启动了`fastlio2`功能包，因此也输出了`odom -> body`的变换关系。结合两者即可得到`map -> odom -> body`的全局定位结果。
 
 ##### 7.3.1.2 localizer 配置文件修改
 
@@ -3499,7 +3512,7 @@ CloudCompare map.ply
 cloud_topic: /fastlio2/body_cloud # fastlio2输出的用来匹配的点云话题
 odom_topic: /fastlio2/lio_odom # fastlio2输出的里程计位姿话题
 map_frame: map # 先验地图坐标系
-local_frame: lidar # fastlio2所在的局部坐标系(也就是livox_frame)
+local_frame: odom # fastlio2所在的局部坐标系(也就是livox_frame)
 update_hz: 1.0 # 重定位更新频率(单位: Hz)
 
 rough_scan_resolution: 0.25 # 粗配准点云下采样分辨率(值越小点云越密集，处理越慢)
@@ -3511,6 +3524,12 @@ refine_scan_resolution: 0.1 # 精配准点云下采样分辨率(值越小点云�
 refine_map_resolution: 0.1 # 精配准地图下采样分辨率(值越小点云越密集，处理越慢)
 refine_max_iteration: 10 # 精配准最大迭代次数(越大精度越高，处理越慢)
 refine_score_thresh: 0.1 # 精配准分数阈值(配准分数小于该值则认为配准失败)
+```
+
+由于`fastlio2`功能包中已经将`world_frame`设置为`odom`，因此这里的`local_frame`也设置为`odom`。同时也需要修改`localizer`功能包中的源文件`./localizer/src/localizer_node.cpp`，将其中的`local_frame`修改为`odom`：
+
+```c++
+std::string local_frame = "odom";
 ```
 
 ##### 7.3.1.3 localizer 功能包编译
@@ -3544,7 +3563,7 @@ ros2 launch localizer localizer_launch.py
 ros2 service call /localizer/relocalize interface/srv/Relocalize "{"pcd_path": "/home/wizard/map/saved_original_map_5/map.pcd", "x": 0.0, "y": 0.0, "z": 0.0, "yaw": 0.0, "pitch": 0.0, "roll": 0.0}"
 ```
 
-初始值根据实际情况设置，也就是`livox_frame`在`map`坐标系下的大概初始位置(如果 Go2 在启动`localizer`功能包的时候，大概在之前建图的起点位置时，可以将初始值设置为`0.0`)。
+初始值根据实际情况设置，也就是`body`在`map`坐标系下的大概初始位置(如果 Go2 在启动`localizer`功能包的时候，大概在之前建图的起点位置时，可以将初始值设置为`0.0`)。
 
 ##### 7.3.1.6 检查重定位结果
 
@@ -3575,36 +3594,36 @@ ros2 service call /localizer/relocalize_check interface/srv/IsValid "{"code": 0}
 
 #### 7.4.1 TF 树
 
-由于上述`localizer`功能包已经发布了`map -> odom -> livox_frame`的变换关系，因此可以把该 TF 树用于`nav2`导航。
+由于上述`localizer`功能包已经发布了`map -> odom -> body`的变换关系，因此可以把该 TF 树用于`nav2`导航。
 
 这里并没有使用先前章节中在`go2_driver`功能包中发布的`odom`里程计以及`go2`的 IMU 数据，原因在于：
 
 - 跨设备的里程计融合可能会引入额外的误差，影响导航精度；
 - 处理多个数据将增加系统复杂度，降低实时性。
 
-在实测过程中，使用静态外参将`livox_frame`绑定到`base_link`会产生“果冻”现象，也就是雷达点云在 Go2 运动过程中，激光雷达点云会出现整体摆动的超调现象。Go2 发布的`odom`里程计与`livox_frame`之间时间戳存在一定的差异，并且处理延时也会引入额外的误差，导致点云数据在运动过程中出现摆动现象。因此，便直接使用`livox_frame`作为导航的基础坐标系。
+在实测过程中，使用静态外参将`body`绑定到`base`会产生“果冻”现象，也就是雷达点云在 Go2 运动过程中，激光雷达点云会出现整体摆动的超调现象。Go2 发布的`\odom`里程计与`\fastlio2\body_cloud`之间时间戳存在一定的差异，并且处理延时也会引入额外的误差，导致点云数据在运动过程中出现摆动现象。因此，便直接使用`body`作为导航的基础坐标系。
 
 因此，`nav2`定位的 TF 树如下所示：
 
-`map -> odom -> livox_frame -> base`
+`map -> odom -> body -> base`
 
 其中：
 
 - `map -> odom`由`localizer`功能包发布；
-- `odom -> livox_frame`由`fastlio2`功能包发布；
-- `livox_frame -> base`为静态变换，可通过 tf 静态变换或修改 urdf 文件实现。
+- `odom -> body`由`fastlio2`功能包发布；
+- `body -> base`为静态变换，可通过 tf 静态变换或修改 urdf 文件实现。
 
-除此之外，由于`nav2`是平面导航，因此不关注`base`的三维信息，只关注`xoy`平面的信息，因此还需要定义一个`base_footprint`坐标系，用于表示机器人在平面上的位置和朝向。`base_footprint`坐标系可以通过`base`坐标系投影到地面实现，也就是启动一个桥接节点，只将`base`坐标系在`odom`坐标系下的`x`、`y`、`yaw`信息发布为`base_footprint`坐标系。
+除此之外，由于`nav2`是平面导航，因此不关注`base`的三维信息，只关注`xoy`平面的信息，因此还需要定义一个`base_footprint`坐标系，用于表示机器人在平面上的位置和朝向。`base_footprint`坐标系可以通过`base`坐标系投影到地面实现，也就是启动一个 TF 发布节点，只将`base`坐标系在`odom`坐标系下的`x`、`y`、`yaw`信息发布为`base_footprint`坐标系。
 
 结合`localizer`、`fastlio2`以及`livox_ros_driver2`的配置文件可知，`nav2`中配置的对应坐标系应为：
 
 |    `nav2`TF 树     |    对应坐标系    |
 | :----------------: | :--------------: |
 |   `global_frame`   |      `map`       |
-|    `odom_frame`    |     `lidar`      |
+|    `odom_frame`    |      `odom`      |
 | `robot_base_frame` | `base_footprint` |
 
-其中`base_footprint`应由`lidar -> body -> base`解算的`base`在`lidar`坐标系下 xoy 面投影得到。
+其中`base_footprint`应由`odom -> body -> base`解算的`base`在`odom`坐标系下 xoy 面投影得到。
 
 在`localizer`功能包运行过程中，使用如下指令可以验证对应关系：
 
@@ -3613,13 +3632,13 @@ ros2 run tf2_ros tf2_echo map lidar
 ros2 run tf2_ros tf2_echo lidar body
 ```
 
-如果看到`map -> lidar`只是小幅变化，而`lidar -> body`在 Go2 运动过程中变化较大，则说明 TF 树对应正确。
+如果看到`map -> odom`只是小幅变化，而`odom -> body`在 Go2 运动过程中变化较大，则说明 TF 树对应正确。
 
 #### 7.4.2 融合全局定位与机器人低层状态
 
 ##### 7.4.2.1 go2_driver 功能包修改
 
-在[go2_driver](./src/base/go2_avoid/)功能包中，修改[driver.cpp](./src/base/go2_driver/src/driver.cpp)文件，关闭`odom`里程计数据发布，注释如下代码行：
+在[go2_driver](./src/base/go2_avoid/)功能包中，修改[driver.cpp](./src/base/go2_driver/src/driver.cpp)文件，关闭`\odom`里程计数据发布，注释如下代码行：
 
 ```cpp
 // odom_frame_ = this->get_parameter("odom_frame").as_string();
@@ -3717,7 +3736,17 @@ def generate_launch_description():
 
 `body -> base`的外参根据实际安装位置进行修改。
 
-##### 7.4.2.3 创建 go2_localizer 功能包
+##### 7.4.2.3 创建 basefootprint 功能包
+
+在[map](./src/map/)目录下，执行如下指令创建[basefootprint](./src/map/basefootprint/)功能包：
+
+```bash
+ros2 pkg create basefootprint --build-type ament_cmake --dependencies rclcpp tf2 tf2_ros geometry_msgs --node-name base_footprint_publisher
+```
+
+编辑[base_footprint_publisher.cpp](./src/map/basefootprint/src/base_footprint_publisher.cpp)文件。该节点主要用于发布`base_footprint`坐标系的 TF 树。`base_footprint`坐标系通过将`base`坐标系在`odom`坐标系下的`x`、`y`、`yaw`信息投影得到。主要用于`nav2`平面导航。由于已经添加了 tf 链，因此`base_footprint`可以自动解算`map -> base_footprint`以及`odom -> base_footprint`。
+
+##### 7.4.2.4 创建 go2_localizer 功能包
 
 在[map](./src/map/)目录下，执行如下指令创建[go2_localizer](./src/map/go2_localizer/)功能包：
 
@@ -3738,7 +3767,7 @@ touch .go2_localizer/launch/go2_localizer.launch.py
 <depend>ros2launch</depend>
 ```
 
-##### 7.4.2.3 编译并执行功能包
+##### 7.4.2.5 编译并执行 go2_localizer 功能包
 
 在终端中进入工作空间根目录，编译[go2_driver](./src/base/go2_driver/)、[go2_description](./src/base/go2_description/)以及[go2_localizer](./src/map/go2_localizer/)功能包：
 

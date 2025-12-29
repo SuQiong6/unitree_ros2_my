@@ -5,6 +5,7 @@ from launch.actions import (
     DeclareLaunchArgument,
     ExecuteProcess,
 )
+from launch_ros.actions import Node
 from ament_index_python.packages import get_package_share_directory
 from launch.substitutions import LaunchConfiguration, TextSubstitution
 
@@ -113,5 +114,9 @@ def generate_launch_description():
             relocalize_cmd,
             *declare_check_args,
             check_relocalize_cmd,
+            Node(
+                package="basefootprint",
+                executable="base_footprint_publisher",
+            ),
         ]
     )
