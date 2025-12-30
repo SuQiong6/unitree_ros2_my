@@ -1,0 +1,55 @@
+from launch import LaunchDescription
+from launch.actions import DeclareLaunchArgument
+from launch.substitutions import LaunchConfiguration
+from launch_ros.actions import Node
+from launch.actions import IncludeLaunchDescription
+from launch.launch_description_sources import PythonLaunchDescriptionSource
+from ament_index_python.packages import get_package_share_directory
+import os
+
+
+def generate_launch_description():
+
+    nav2_pkg = get_package_share_directory("go2_nav2")
+    nav2_bringup_dir = get_package_share_directory("nav2_bringup")
+    # 包含go2_localizer的launch文件
+    go2_localizer_pkg = get_package_share_directory("go2_localizer")
+
+    map_yaml = LaunchConfiguration("map")
+    params_file = LaunchConfiguration("params")
+
+    return LaunchDescription(
+        [
+            # localizer重定位launch文件
+            IncludeLaunchDescription(
+                launch_description_source=PythonLaunchDescriptionSource(
+                    launch_file_path=os.path.join(
+                        go2_localizer_pkg, "launch", "go2_localizer.launch.py"
+                    )
+                ),
+            ),
+            DeclareLaunchArgument(
+                "map",
+                default_value=os.path.join(nav2_pkg, "map", "map.yaml"),
+                description="Full path to map yaml",
+            ),
+            DeclareLaunchArgument(
+                "params",
+                default_value=os.path.join(nav2_pkg, "params", "nav2_params.yaml"),
+                description="Full path to nav2 params file",
+            ),
+            IncludeLaunchDescription(
+                launch_description_source=PythonLaunchDescriptionSource(
+                    launch_file_path=os.path.join(
+                        nav2_bringup_dir, "launch", "bringup_launch.py"
+                    )
+                ),
+                launch_arguments={
+                    "map": map_yaml,
+                    "use_sim_time": "false",
+                    "params_file": params_file,
+                    "autostart": "true",
+                }.items(),
+            ),
+        ]
+    )
