@@ -103,7 +103,7 @@ controller_server:
       PathDist.scale: 32.0
       #PathDist.scale: 20.0
       #GoalAlign.scale: 24.0
-      GoalAlign.scale: 12
+      GoalAlign.scale: 12.0
       GoalDist.scale: 24.0
       #RotateToGoal.scale: 32.0
       RotateToGoal.scale: 8.0
