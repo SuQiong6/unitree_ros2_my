@@ -3827,6 +3827,8 @@ ros2 launch go2_localizer go2_localizer.launch.py
    <img src="readme_image/25.png" alt="视角工具栏" style="width: 3%">
 </p>
 
+点击`Edit -> Scalar Fields -> Export Coordinate(s) to SF(s)`，可以将某个标量场设置为点云的坐标轴，从而方便查看点云在该坐标轴下的分布情况。
+
 ##### 7.4.3.2 裁剪高度
 
 由于`Nav2`导航只关注二维平面信息，因此需要裁剪掉过高或过低的点云数据。选择上方工具栏中的`Edit -> Crop`，手动设置`Z`轴裁剪高度：

@@ -25,6 +25,8 @@ def generate_launch_description():
     )
     # localizer包安装路径
     localizer_pkg = get_package_share_directory("localizer")
+    # go2_localizer包安装路径
+    go2_localizer_pkg = get_package_share_directory("go2_localizer")
     # localizer配置
     pcd_path = LaunchConfiguration("pcd_path")
     x = LaunchConfiguration("x")
@@ -38,7 +40,8 @@ def generate_launch_description():
         DeclareLaunchArgument(
             "pcd_path",
             default_value=TextSubstitution(
-                text="/home/wizard/map/saved_original_map_5/map.pcd"
+                # text="/home/wizard/map/saved_original_map_5/map.pcd"
+                text=os.path.join(go2_localizer_pkg, "map", "map.pcd")
             ),
             description="PCD map path for localizer",
         ),
