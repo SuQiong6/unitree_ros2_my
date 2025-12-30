@@ -19,7 +19,8 @@ planner_server:
     planner_plugins: ["GridBased"]
     GridBased:
       plugin: "nav2_navfn_planner/NavfnPlanner"
-      tolerance: 0.5
+      # tolerance: 0.5
+      tolerance: 0.3
       use_astar: false
       allow_unknown: true
 
@@ -52,32 +53,49 @@ controller_server:
 
       min_vel_x: 0.0
       max_vel_x: 0.7
-      min_vel_y: 0.0
-      max_vel_y: 0.0
+      # min_vel_y: 0.0
+      min_vel_y: -0.2
+      # max_vel_y: 0.0
+      max_vel_y: 0.2
       max_vel_theta: 1.7
       min_speed_xy: 0.0
-      max_speed_xy: 0.7
+      # max_speed_xy: 0.7
+      max_speed_xy: 0.72
       min_speed_theta: 0.0
 
       acc_lim_x: 1.5
-      acc_lim_y: 0.0
+      # acc_lim_y: 0.0
+      acc_lim_y: 0.8
       acc_lim_theta: 2.5
       decel_lim_x: -1.5
-      decel_lim_y: 0.0
+      # decel_lim_y: 0.0
+      decel_lim_y: -0.8
       decel_lim_theta: -2.5
 
       vx_samples: 20
-      vy_samples: 1
+      # vy_samples: 1
+      vy_samples: 5
       vtheta_samples: 20
       sim_time: 1.7
       linear_granularity: 0.05
       angular_granularity: 0.025
       transform_tolerance: 0.2
 
-      critics: ["RotateToGoal", "Oscillation", "BaseObstacle", "GoalAlign", "PathAlign", "PathDist", "GoalDist"]
+      critics:
+        [
+          "RotateToGoal",
+          "Oscillation",
+          "BaseObstacle",
+          "GoalAlign",
+          "PathAlign",
+          "PathDist",
+          "GoalDist",
+        ]
       BaseObstacle.scale: 0.02
-      PathAlign.scale: 32.0
-      PathDist.scale: 32.0
+      # PathAlign.scale: 32.0
+      PathAlign.scale: 20.0
+      # PathDist.scale: 32.0
+      PathDist.scale: 20.0
       GoalAlign.scale: 24.0
       GoalDist.scale: 24.0
       RotateToGoal.scale: 32.0
@@ -125,7 +143,7 @@ waypoint_follower:
 map_server:
   ros__parameters:
     use_sim_time: false
-    yaml_filename: ""   # <-- put your map yaml path here OR pass in launch argument
+    yaml_filename: "" # <-- put your map yaml path here OR pass in launch argument
 
 map_saver:
   ros__parameters:
@@ -175,7 +193,8 @@ local_costmap:
 
       inflation_layer:
         plugin: "nav2_costmap_2d::InflationLayer"
-        inflation_radius: 0.6
+        # inflation_radius: 0.6
+        inflation_radius: 0.5
         cost_scaling_factor: 3.0
 
 global_costmap:
@@ -197,7 +216,8 @@ global_costmap:
 
       inflation_layer:
         plugin: "nav2_costmap_2d::InflationLayer"
-        inflation_radius: 0.6
+        # inflation_radius: 0.6
+        inflation_radius: 0.5
         cost_scaling_factor: 3.0
 
 velocity_smoother:
@@ -206,10 +226,14 @@ velocity_smoother:
     smoothing_frequency: 20.0
     scale_velocities: false
     feedback: "OPEN_LOOP"
-    max_velocity: [0.6, 0.0, 1.7]
-    min_velocity: [0.0, 0.0, -1.7]
-    max_accel: [1.5, 0.0, 2.5]
-    max_decel: [-1.5, 0.0, -2.5]
+    # max_velocity: [0.6, 0.0, 1.7]
+    max_velocity: [0.6, 0.2, 1.7]
+    # min_velocity: [0.0, 0.0, -1.7]
+    min_velocity: [0.0, -0.2, -1.7]
+    # max_accel: [1.5, 0.0, 2.5]
+    max_accel: [1.5, 0.8, 2.5]
+    # max_decel: [-1.5, 0.0, -2.5]
+    max_decel: [-1.5, -0.8, -2.5]
     odom_topic: /fastlio2/lio_odom
 
 lifecycle_manager_localization:

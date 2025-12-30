@@ -230,6 +230,14 @@
         - [7.4.2.4 创建 go2\_localizer 功能包](#7424-创建-go2_localizer-功能包)
         - [7.4.2.5 编译并执行功能包](#7425-编译并执行功能包)
       - [7.4.3 制作 2D 栅格化地图](#743-制作-2d-栅格化地图)
+        - [7.4.3.1 点云基础属性](#7431-点云基础属性)
+        - [7.4.3.2 裁剪高度](#7432-裁剪高度)
+        - [7.4.3.3 删除离群点和噪声点](#7433-删除离群点和噪声点)
+        - [7.4.3.4 生成二维栅格化地图](#7434-生成二维栅格化地图)
+        - [7.4.3.5 配置 Nav2 栅格化地图](#7435-配置-nav2-栅格化地图)
+      - [7.4.4 Nav2 导航](#744-nav2-导航)
+        - [7.4.4.1 创建 go2\_nav2 功能包](#7441-创建-go2_nav2-功能包)
+        - [7.4.4.2 编译并执行功能包](#7442-编译并执行功能包)
 
 ## 第一章 Go2 Pro 破解开启权限
 
@@ -3792,3 +3800,418 @@ ros2 launch go2_localizer go2_localizer.launch.py
 ![Go2定位测试](./readme_image/22.gif)
 
 #### 7.4.3 制作 2D 栅格化地图
+
+将上述保存的点云地图转换为`ply`格式后，使用`CloudCompare`软件打开该点云地图，并进行精修操作：
+
+1. 删除离群点和噪声点；
+2. 使用裁剪工具裁剪出需要的区域；
+3. 生成二维栅格化地图。
+
+##### 7.4.3.1 点云基础属性
+
+在`CloudCompare`中，选中点云地图，在下方的`Properties`面板中，查看并修改点云的基础属性：
+
+<p align="center" style="display:flex; justify-content:center; gap:12px;">
+  <img src="readme_image/23.png" alt="图1" style="width: 48%;">
+  <img src="readme_image/24.png" alt="图2" style="width: 48%;">
+</p>
+
+- `Color Scale`选项中，根据不同标量场配置点云的颜色映射方式(由于要使用二维栅格化地图，一般需要做二值化处理，因此可以先选择`Grey`灰度图，映射值为高度值`Z`)；
+- `SF display params`选项中，调整点云显示范围及颜色映射范围。
+
+选中点云，按`F2`键，可以修改点云名称，避免修改过程中。由于每次裁剪都会生成新的点云对象并添加后缀，因此过长名称很容易导致混乱和难以保存操作。
+
+左侧视角工具栏中，选择`+`图标可以重新配置旋转中心，`auto`选项可以自动选择点云质心作为旋转中心；也可选择相机视角，方便操作。
+
+<p align="center">
+   <img src="readme_image/25.png" alt="视角工具栏" style="width: 3%">
+</p>
+
+##### 7.4.3.2 裁剪高度
+
+由于`Nav2`导航只关注二维平面信息，因此需要裁剪掉过高或过低的点云数据。选择上方工具栏中的`Edit -> Crop`，手动设置`Z`轴裁剪高度：
+
+<p align="center">
+   <img src="readme_image/26.png" alt="裁剪高度" style="width: 50%">
+</p>
+
+如果不确定地板高度，可以先使用点捕捉工具，点选地板位置点云，查看其`Z`轴高度值：
+
+<p align="center">
+   <img src="readme_image/27.png" alt="点捕捉工具" style="width: 80%">
+</p>
+
+##### 7.4.3.3 删除离群点和噪声点
+
+选择上方工具栏中的`Tools -> Clean -> Noisefilter`，根据点云的标量场进行离群点和噪声点的删除，系统会自动预设参数：
+
+<p align="center">
+   <img src="readme_image/28.png" alt="删除离群点和噪声点" style="width: 45%">
+</p>
+
+也可使用`Segment`工具手动使用：
+
+<p align="center">
+   <img src="readme_image/29.png" alt="Segment工具" style="width: 35%">
+</p>
+<p align="center">
+   <img src="readme_image/30.png" alt="Segment工具" style="width: 80%">
+</p>
+
+该工具通过手动画出边框分割点云，执行后会生成两个新的点云对象，分别为闭合区域内和闭合区域外的点云。该工具同样用于分割点云并为其添加标签，用于构建数据集或地图语义信息。
+
+##### 7.4.3.4 生成二维栅格化地图
+
+选择上方工具栏中的`Tools -> Projection -> Rasterize (and contour plot)`，配置投影面及栅格化参数：
+
+<p align="center">
+   <img src="readme_image/31.png" alt="生成二维栅格化地图" style="width: 80%">
+</p>
+
+其中：
+
+- `step`：栅格化分辨率，一般设置为`0.05m`或`0.1m`；
+- `projection direction`：投影方向，一般选择`Z`轴方向；
+- `empty cells`：空单元格处理方式，这里选择`user specified value`，并设置为`1.5`，表示空单元格的高度值为`1.5m`(只是用于区分`free`及`occupied`，因此设置比实际最高点云高即可)，用于后续的二值化处理；
+
+点击`Matrix`生成二维栅格化文本文件[raster_matrix.txt](./map/raster_matrix/QianXi/raster_matrix.txt)。
+
+执行脚本[RasterMatrix2GreyScalePNG.py](./python_tools/RasterMatrix2GreyScalePNG.py)将二维栅格化文本文件转换为灰度图 PNG 文件[map_height.png](./map/raster_height_map/QianXi/map_height.png)；之后执行脚本[Binarized.py](./python_tools/Binarized.py)将灰度图 PNG 文件转换为二值化 PNG 文件[map.png](./map/raster_binarized_map/QianXi/map.png)，如下所示：
+
+<p align="center">
+   <img src="./map/raster_binarized_map/QianXi/map.png" alt="二维栅格化二值地图" style="width: 50%">
+</p>
+
+##### 7.4.3.5 配置 Nav2 栅格化地图
+
+配置地图配置文件[map.yaml](./map/raster_binarized_map/QianXi/map.yaml)。其中，`origin`参数为中心点偏离位置，根据实际情况进行修改。可以通过在`nav2`中加载二维栅格化地图及先验地图点云，并对比特征角点位置，调整`origin`参数使其对齐。`rviz2`中打印选中点坐标方式如下：
+
+在终端中执行如下指令，打印点击点信息：
+
+```bash
+ros2 topic echo /clicked_point
+```
+
+之后分别在`rviz2`中点击二维栅格化地图及先验地图点云中的同一特征角点，记录其坐标值，并计算出偏移量，从而更新`map.yaml`文件中的`origin`参数。
+
+#### 7.4.4 Nav2 导航
+
+##### 7.4.4.1 创建 go2_nav2 功能包
+
+在[map](./src/map/)目录下，执行如下指令创建[go2_nav2](./src/map/go2_nav2/)功能包：
+
+```bash
+colcon create pkg go2_nav2 --build-type ament_cmake
+```
+
+新建[launch](./src/map/go2_nav2/launch/)目录，并创建[go2_nav2.launch.py](./src/map/go2_nav2/launch/nav2.launch.py)启动文件。
+
+新建[map](./src/map/go2_nav2/map/)目录，并将上述生成的二维栅格化地图及配置文件复制到该目录下。
+
+配置`rviz`文件，见[display.rviz](./src/base/go2_driver/rviz/display.rviz)。
+
+新建[params](./src/map/go2_nav2/params/)目录，并创建[nav2_params.yaml](./src/map/go2_nav2/params/nav2_params.yaml)配置文件(由于使用`fastlio2 + localizer`的定位方式，因此没有配置`amcl`相关参数)。
+
+配置文件内容中，主要修改以下参数：
+
+- 1 `bt_navigator`节点：
+
+  ```yaml
+  bt_navigator: # 行为树导航器参数
+    ros__parameters:
+      use_sim_time: false # 是否使用仿真时间，对于真实机器人应设置为false
+      global_frame: map # 全局坐标系
+      robot_base_frame: base_footprint # 机器人机体坐标系
+      odom_topic: /fastlio2/lio_odom # 里程计话题
+      bt_loop_duration: 10 # 行为树tick周期(ms)，主要影响导航响应速度
+      default_server_timeout: 20 # 行为树节点等待时间(s)，等待action server响应的最长时间
+      enable_groot_monitoring: false # 是否启用groot监控，用于可视化行为树执行情况
+  ```
+
+- 2 `planner_server`节点：
+
+  ```yaml
+  planner_server: # 全局路径规划器参数
+    ros__parameters:
+      use_sim_time: false
+      expected_planner_frequency: 5.0 # 期望规划频率(Hz)，影响路径规划器的更新频率
+      planner_plugins: ["GridBased"] # 启用的路径规划器插件列表
+      GridBased:
+        plugin: "nav2_navfn_planner/NavfnPlanner" # 使用Navfn全局路径规划器，基于栅格地图的Dijkstra算法
+        tolerance: 0.3 # 规划目标容差(m)，允许的目标位置误差范围
+        use_astar: false # 是否使用A*算法进行路径规划，false表示使用Dijkstra算法
+        allow_unknown: true # 是否允许路径经过未知区域
+  ```
+
+- 3 `controller_server`节点：
+
+  ```yaml
+  controller_server: # 局部路径规划器参数
+    ros__parameters:
+      use_sim_time: false
+      controller_frequency: 20.0 # 控制器更新频率(Hz)
+      min_x_velocity_threshold: 0.01 # 最小线速度阈值(m/s)
+      min_y_velocity_threshold: 0.0 # 最小侧向速度阈值(m/s)
+      min_theta_velocity_threshold: 0.01 # 最小角速度阈值(rad/s)
+      failure_tolerance: 0.3 # 失败容差(m)，允许的路径偏离范围
+      progress_checker_plugin: "progress_checker" # 进度检查器插件
+      goal_checker_plugins: ["goal_checker"] # 目标检查器插件列表
+      controller_plugins: ["FollowPath"] # 启用的控制器插件列表
+      progress_checker:
+        plugin: "nav2_controller::SimpleProgressChecker" # 简单进度检查器
+        required_movement_radius: 0.5 # 需要移动半径(m)
+        movement_time_allowance: 10.0 # 移动时间允许(s)
+      goal_checker:
+        plugin: "nav2_controller::SimpleGoalChecker" # 简单目标检查器
+        xy_goal_tolerance: 0.25 # 目标位置容差(m)
+        yaw_goal_tolerance: 0.25 # 目标朝向容差(rad)
+        stateful: true # 是否为有状态检查器
+      FollowPath:
+        plugin: "dwb_core::DWBLocalPlanner" # DWB局部路径规划器，基于动态窗口法
+        debug_trajectory_details: false # 是否启用轨迹调试细节
+        min_vel_x: 0.0 # 最小线速度(m/s)
+        max_vel_x: 0.7 # 最大线速度(m/s)
+        min_vel_y: -0.2 # 最小侧向速度(m/s)
+        max_vel_y: 0.2 # 最大侧向速度(m/s)
+        max_vel_theta: 1.7 # 最大角速度(rad/s)
+        min_speed_xy: 0.0 # 最小平移速度(m/s)
+        max_speed_xy: 0.72 # 最大平移速度(m/s)
+        min_speed_theta: 0.0 # 最小旋转速度(rad/s)
+        acc_lim_x: 1.5 # 线加速度限制(m/s^2)
+        acc_lim_y: 0.8 # 侧向加速度限制(m/s^2)
+        acc_lim_theta: 2.5 # 角加速度限制(rad/s^2)
+        decel_lim_x: -1.5 # 线减速度限制(m/s^2)
+        decel_lim_y: -0.8 # 侧向减速度限制(m/s^2)
+        decel_lim_theta: -2.5 # 角减速度限制(rad/s^2)
+        vx_samples: 20 # 线速度采样点数
+        vy_samples: 5 # 侧向速度采样点数
+        vtheta_samples: 20 # 角速度采样点数
+        sim_time: 1.7 # 轨迹模拟时间(s)
+        linear_granularity: 0.05 # 线速度采样粒度(m/s)
+        angular_granularity: 0.025 # 角速度采样粒度(rad/s)
+        transform_tolerance: 0.2 # 坐标变换容差(s)，允许的TF延迟时间
+        critics: # 局部路径评分器列表
+          [
+            "RotateToGoal", # 旋转到目标评分器
+            "Oscillation", # 振荡评分器
+            "BaseObstacle", # 基础障碍物评分器
+            "GoalAlign", # 目标对齐评分器
+            "PathAlign", # 路径对齐评分器
+            "PathDist", # 路径距离评分器
+            "GoalDist", # 目标距离评分器
+          ]
+        BaseObstacle.scale: 0.02 # 基础障碍物评分器权重
+        PathAlign.scale: 20.0 # 路径对齐评分器权重
+        PathDist.scale: 20.0 # 路径距离评分器权重
+        GoalAlign.scale: 24.0 # 目标对齐评分器权重
+        GoalDist.scale: 24.0 # 目标距离评分器权重
+        RotateToGoal.scale: 32.0 # 旋转到目标评分器权重
+        RotateToGoal.slowing_factor: 5.0 # 旋转到目标减速因子
+        RotateToGoal.lookahead_time: -1.0 # 旋转到目标前瞻时间
+  ```
+
+- 4 `smoother_server`节点：
+
+  ```yaml
+  smoother_server: # 路径平滑器参数
+    ros__parameters:
+      use_sim_time: false
+      smoother_plugins: ["simple_smoother"] # 启用的路径平滑器插件列表
+      simple_smoother: # 简单路径平滑器
+        plugin: "nav2_smoother::SimpleSmoother" # 简单路径平滑器
+        tolerance: 1.0e-10 # 平滑容差
+        max_its: 1000 # 最大迭代次数
+        do_refinement: true # 是否进行路径细化
+  ```
+
+- 5 `velocity_smoother`节点：
+
+  ```yaml
+  velocity_smoother: # 速度平滑器参数
+    ros__parameters:
+      use_sim_time: false
+      smoothing_frequency: 20.0 # 平滑频率(Hz)
+      scale_velocities: false # 是否缩放速度
+      feedback: "OPEN_LOOP" # 速度反馈模式
+      max_velocity: [0.6, 0.2, 1.7] # 最大速度[m/s, m/s, rad/s]
+      min_velocity: [0.0, -0.2, -1.7] # 最小速度[m/s, m/s, rad/s]
+      max_accel: [1.5, 0.8, 2.5] # 最大加速度[m/s^2, m/s^2, rad/s^2]
+      max_decel: [-1.5, -0.8, -2.5] # 最大减速度[m/s^2, m/s^2, rad/s^2]
+      odom_topic: /fastlio2/lio_odom # 里程计话题
+  ```
+
+- 6 `behavior_server`节点：
+
+  ```yaml
+  behavior_server: # 行为服务器参数
+    ros__parameters:
+      use_sim_time: false
+      global_frame: map # 全局坐标系
+      robot_base_frame: base_footprint # 机器人机体坐标系
+      costmap_topic: local_costmap/costmap_raw # 代价地图话题
+      footprint_topic: local_costmap/published_footprint # 机器人足迹话题
+      behavior_plugins: ["spin", "backup", "drive_on_heading", "wait"] # 启用的行为插件列表
+      spin:
+        plugin: "nav2_behaviors/Spin" # 旋转行为插件
+      backup:
+        plugin: "nav2_behaviors/BackUp" # 后退行为插件
+      drive_on_heading:
+        plugin: "nav2_behaviors/DriveOnHeading" # 朝向行驶行为插件
+      wait:
+        plugin: "nav2_behaviors/Wait" # 等待行为插件
+  ```
+
+- 7 `waypoint_follower`节点：
+
+  ```yaml
+  waypoint_follower: # 路点跟随器参数
+    ros__parameters:
+      use_sim_time: false
+      loop_rate: 20 # 循环频率(Hz)
+      stop_on_failure: false # 路点跟随失败时是否停止
+      waypoint_task_executor_plugin: "wait_at_waypoint" # 路点任务执行器插件
+      wait_at_waypoint: # 路点等待插件
+        plugin: "nav2_waypoint_follower::WaitAtWaypoint" # 路点等待插件
+        enabled: true
+        waypoint_pause_duration: 200 # 路点暂停时间(ms)
+  ```
+
+- 8 `map_server`节点：
+
+  ```yaml
+  map_server: # 地图服务器参数
+    ros__parameters:
+      use_sim_time: false
+      yaml_filename: "" # 二维栅格化地图配置文件路径
+  ```
+
+- 9 `map_saver`节点：
+
+  ```yaml
+  map_saver: # 地图保存器参数
+    ros__parameters:
+      use_sim_time: false
+      save_map_timeout: 5.0 # 地图保存超时时间(s)
+      free_thresh_default: 0.25 # 默认空闲阈值
+      occupied_thresh_default: 0.65 # 默认占用阈值
+      map_subscribe_transient_local: true # 是否使用瞬态本地订阅地图
+  ```
+
+- 10 `local_costmap`节点：
+
+  ```yaml
+  local_costmap: # 局部代价地图参数
+    local_costmap: # 局部代价地图配置
+      ros__parameters:
+        use_sim_time: false
+        update_frequency: 10.0 # 更新频率(Hz)
+        publish_frequency: 5.0 # 发布频率(Hz)
+        global_frame: odom # 全局坐标系
+        robot_base_frame: base_footprint # 机器人机体坐标系
+        rolling_window: true # 是否启用滚动窗口
+        width: 6 # 地图宽度(m)
+        height: 6 # 地图高度(m)
+        resolution: 0.05 # 地图分辨率(m/cell)
+        robot_radius: 0.35 # 机器人半径(m)
+        transform_tolerance: 0.2 # 坐标变换容差(s)
+        plugins: ["voxel_layer", "inflation_layer"] # 启用的代价地图插件列表
+        voxel_layer:
+          plugin: "nav2_costmap_2d::VoxelLayer" # 体素层插件
+          enabled: true # 是否启用
+          publish_voxel_map: false # 是否发布体素地图
+          origin_z: -0.5 # 地图原点Z轴位置(m)
+          z_resolution: 0.05 # Z轴分辨率(m/voxel)
+          z_voxels: 20 # Z轴体素数量
+          max_obstacle_height: 2.0 # 最大障碍物高度(m)
+          mark_threshold: 0 # 标记阈值
+          observation_sources: pointcloud # 观测源列表
+          pointcloud:
+            topic: /fastlio2/body_cloud # 点云话题
+            max_obstacle_height: 2.0 # 最大障碍物高度(m)
+            min_obstacle_height: -0.2 # 最小障碍物高度(m)
+            obstacle_max_range: 4.0 # 障碍物最大范围(m)
+            obstacle_min_range: 0.2 # 障碍物最小范围(m)
+            raytrace_max_range: 5.0 # 射线追踪最大范围(m)
+            raytrace_min_range: 0.2 # 射线追踪最小范围(m)
+            clearing: true # 是否启用清除，启用后可以清除动态障碍物
+            marking: true # 是否启用标记，启用后可以标记障碍物
+            data_type: "PointCloud2" # 数据类型
+        inflation_layer:
+          plugin: "nav2_costmap_2d::InflationLayer" # 膨胀层插件
+          inflation_radius: 0.5 # 膨胀半径(m)
+          cost_scaling_factor: 3.0 # 代价缩放因子
+  ```
+
+- 11 `global_costmap`节点：
+
+  ```yaml
+  global_costmap: # 全局代价地图参数
+    global_costmap: # 全局代价地图配置
+      ros__parameters:
+        use_sim_time: false
+        update_frequency: 2.0 # 更新频率(Hz)
+        publish_frequency: 1.0 # 发布频率(Hz)
+        global_frame: map # 全局坐标系
+        robot_base_frame: base_footprint # 机器人机体坐标系
+        resolution: 0.02 # 地图分辨率(m/cell)
+        robot_radius: 0.35 # 机器人半径(m)
+        transform_tolerance: 0.2 # 坐标变换容差(s)
+        plugins: ["static_layer", "inflation_layer"] # 启用的代价地图插件列表
+        static_layer: # 静态层插件
+          plugin: "nav2_costmap_2d::StaticLayer" # 静态层插件
+          map_subscribe_transient_local: true # 是否使用瞬态本地订阅地图
+        inflation_layer: # 膨胀层插件
+          plugin: "nav2_costmap_2d::InflationLayer" # 膨胀层插件
+          inflation_radius: 0.5 # 膨胀半径(m)
+          cost_scaling_factor: 3.0 # 代价缩放因子
+  ```
+
+- 12 `lifecycle_manager_localization`节点：
+
+  ```yaml
+  lifecycle_manager_localization: # 生命周期定位管理器参数
+    ros__parameters:
+      use_sim_time: false
+      autostart: true # 是否自动启动
+      node_names: ["map_server"] # 管理的节点列表
+  ```
+
+- 13 `lifecycle_manager_navigation`节点：
+
+  ```yaml
+  lifecycle_manager_navigation: # 生命周期导航管理器参数
+    ros__parameters:
+      use_sim_time: false
+      autostart: true
+      node_names:
+        - controller_server # 局部路径规划器
+        - planner_server # 全局路径规划器
+        - smoother_server # 路径平滑器
+        - behavior_server # 行为服务器
+        - bt_navigator # 行为树导航器
+        - waypoint_follower # 路点跟随器
+        - velocity_smoother # 速度平滑器
+        - global_costmap # 全局代价地图
+        - local_costmap # 局部代价地图
+  ```
+
+##### 7.4.4.2 编译并执行功能包
+
+在终端中进入工作空间根目录，编译[go2_nav2](./src/map/go2_nav2/)功能包：
+
+```bash
+colcon build --packages-select go2_nav2
+source ./install/setup.bash
+```
+
+执行[go2_nav2](./src/map/go2_nav2/)功能包：
+
+```bash
+ros2 launch go2_nav2 go2_nav2.launch.py
+```
+
+测试结果如下所示：
+
+<a id="nav2_test_gif"></a>
+
+![Go2导航测试](./readme_image/32.gif)
