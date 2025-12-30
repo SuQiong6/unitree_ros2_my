@@ -4214,6 +4214,8 @@ ros2 launch go2_nav2 go2_nav2.launch.py
 
 测试结果如下所示：
 
-<a id="nav2_test_gif"></a>
+<p align="center" style="display:flex; justify-content:center; gap:12px;">
+  <img src="./readme_image/32.gif" width="48%">
+  <img src="./readme_image/33.gif" width="48%">
+</p>
 
-![Go2导航测试](./readme_image/32.gif)
