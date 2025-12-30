@@ -201,7 +201,7 @@
       - [7.1.5 Mid360 ROS2 驱动配置](#715-mid360-ros2-驱动配置)
       - [7.1.6 驱动编译](#716-驱动编译)
       - [7.1.7 配置 Livox ROS2 系统环境变量](#717-配置-livox-ros2-系统环境变量)
-      - [7.1.7 Mid360 点云数据测试](#717-mid360-点云数据测试)
+      - [7.1.8 Mid360 点云数据测试](#718-mid360-点云数据测试)
     - [7.2 基于 FastLIO2 的激光雷达建图](#72-基于-fastlio2-的激光雷达建图)
       - [7.2.1 FastLIO2 仓库下载](#721-fastlio2-仓库下载)
       - [7.2.2 配置 Eigen](#722-配置-eigen)
@@ -213,21 +213,22 @@
       - [7.2.8 基于回环检测的闭环优化](#728-基于回环检测的闭环优化)
     - [7.3 基于先验地图及里程计重定位的的 Go2 全局定位](#73-基于先验地图及里程计重定位的的-go2-全局定位)
       - [7.3.1 里程计重定位](#731-里程计重定位)
-        - [7.3.1.1 localizer 功能包介绍](#7311-localizer-功能包介绍)
-        - [7.3.1.2 localizer 配置文件修改](#7312-localizer-配置文件修改)
-        - [7.3.1.3 localizer 功能包编译](#7313-localizer-功能包编译)
-        - [7.3.1.4 localizer 功能包启动](#7314-localizer-功能包启动)
-        - [7.3.1.5 设置重定位初始值](#7315-设置重定位初始值)
-        - [7.3.1.6 检查重定位结果](#7316-检查重定位结果)
-        - [7.3.1.7 定位效果查看](#7317-定位效果查看)
-    - [7.4 基于 Nav2 的激光雷达导航](#74-基于-nav2-的激光雷达导航)
-      - [7.4.1 TF 树](#741-tf-树)
+      - [7.3.2 FasLIO2 重定位](#732-faslio2-重定位)
+        - [7.3.2.1 localizer 功能包介绍](#7321-localizer-功能包介绍)
+        - [7.3.2.2 localizer 配置文件修改](#7322-localizer-配置文件修改)
+        - [7.3.2.3 localizer 功能包编译](#7323-localizer-功能包编译)
+        - [7.3.2.4 localizer 功能包启动](#7324-localizer-功能包启动)
+        - [7.3.2.5 设置重定位初始值](#7325-设置重定位初始值)
+        - [7.3.2.6 检查重定位结果](#7326-检查重定位结果)
+        - [7.3.2.7 定位效果查看](#7327-定位效果查看)
+    - [7.4 基于 FastLIO2 的 Nav2 导航](#74-基于-fastlio2-的-nav2-导航)
+      - [7.4.1 融合全局定位与机器人低层状态](#741-融合全局定位与机器人低层状态)
       - [7.4.2 融合全局定位与机器人低层状态](#742-融合全局定位与机器人低层状态)
         - [7.4.2.1 go2\_driver 功能包修改](#7421-go2_driver-功能包修改)
         - [7.4.2.2 go2\_description 功能包修改](#7422-go2_description-功能包修改)
         - [7.4.2.3 创建 basefootprint 功能包](#7423-创建-basefootprint-功能包)
         - [7.4.2.4 创建 go2\_localizer 功能包](#7424-创建-go2_localizer-功能包)
-        - [7.4.2.5 编译并执行 go2\_localizer 功能包](#7425-编译并执行-go2_localizer-功能包)
+        - [7.4.2.5 编译并执行功能包](#7425-编译并执行功能包)
       - [7.4.3 制作 2D 栅格化地图](#743-制作-2d-栅格化地图)
 
 ## 第一章 Go2 Pro 破解开启权限
@@ -3262,7 +3263,7 @@ source ~/Code/ws_livox/install/setup.bash
 ## Livox Driver initialize END ##
 ```
 
-#### 7.1.7 Mid360 点云数据测试
+#### 7.1.8 Mid360 点云数据测试
 
 编译
 
@@ -3494,7 +3495,9 @@ CloudCompare map.ply
 
 使用上述保存的`pcd`点云地图，结合`FASTLIO2_ROS2`工作空间中的`localizer`功能包，实现基于先验地图的里程计重定位。
 
-##### 7.3.1.1 localizer 功能包介绍
+#### 7.3.2 FasLIO2 重定位
+
+##### 7.3.2.1 localizer 功能包介绍
 
 `localizer`功能包用于基于先验地图的里程计重定位。其主要功能包括：
 
@@ -3504,7 +3507,7 @@ CloudCompare map.ply
 
 功能包的`launch`文件，由于同时也启动了`fastlio2`功能包，因此也输出了`odom -> body`的变换关系。结合两者即可得到`map -> odom -> body`的全局定位结果。
 
-##### 7.3.1.2 localizer 配置文件修改
+##### 7.3.2.2 localizer 配置文件修改
 
 在`FASTLIO2_ROS2`工作空间目录，修改`localizer`功能包中的配置文件`./config/localizer.yaml`如下所示：
 
@@ -3532,7 +3535,7 @@ refine_score_thresh: 0.1 # 精配准分数阈值(配准分数小于该值则认�
 std::string local_frame = "odom";
 ```
 
-##### 7.3.1.3 localizer 功能包编译
+##### 7.3.2.3 localizer 功能包编译
 
 在终端中进入`FASTLIO2_ROS2`的工作空间根目录，编译`localizer`功能包：
 
@@ -3541,7 +3544,7 @@ colcon build --packages-select localizer
 source ./install/setup.bash
 ```
 
-##### 7.3.1.4 localizer 功能包启动
+##### 7.3.2.4 localizer 功能包启动
 
 启动 Mid360 消息发布节点：
 
@@ -3555,7 +3558,7 @@ ros2 launch livox_ros_driver2 msg_MID360_launch.py
 ros2 launch localizer localizer_launch.py
 ```
 
-##### 7.3.1.5 设置重定位初始值
+##### 7.3.2.5 设置重定位初始值
 
 在终端中执行如下指令加载先验地图，并设置重定位初始值：
 
@@ -3565,7 +3568,7 @@ ros2 service call /localizer/relocalize interface/srv/Relocalize "{"pcd_path": "
 
 初始值根据实际情况设置，也就是`body`在`map`坐标系下的大概初始位置(如果 Go2 在启动`localizer`功能包的时候，大概在之前建图的起点位置时，可以将初始值设置为`0.0`)。
 
-##### 7.3.1.6 检查重定位结果
+##### 7.3.2.6 检查重定位结果
 
 在终端中执行如下指令，查看`localizer`功能包发布的重定位结果：
 
@@ -3573,7 +3576,7 @@ ros2 service call /localizer/relocalize interface/srv/Relocalize "{"pcd_path": "
 ros2 service call /localizer/relocalize_check interface/srv/IsValid "{"code": 0}"
 ```
 
-##### 7.3.1.7 定位效果查看
+##### 7.3.2.7 定位效果查看
 
 定位效果如下所示：
 
@@ -3582,7 +3585,7 @@ ros2 service call /localizer/relocalize_check interface/srv/IsValid "{"code": 0}
   <img src="readme_image/21.png" alt="图2" style="width: 48%;">
 </p>
 
-### 7.4 基于 Nav2 的激光雷达导航
+### 7.4 基于 FastLIO2 的 Nav2 导航
 
 在`Nav2`中，关键的坐标系包括：
 
@@ -3592,7 +3595,7 @@ ros2 service call /localizer/relocalize_check interface/srv/IsValid "{"code": 0}
 
 其中`map -> odom`是对里程计进行的矫正。在启动时，`odom`在`map`下的位置就代表了机器人在全局坐标系`map`下的位置，而后续的`map -> odom`变换则是对`odom`里程计漂移的修正，从而保证机器人在`map`下的位置准确。因此在`rviz`中可以看到`map`坐标系是静止不动的，而`odom`坐标系在`map`坐标系下动态连续的小幅变化。
 
-#### 7.4.1 TF 树
+#### 7.4.1 融合全局定位与机器人低层状态
 
 由于上述`localizer`功能包已经发布了`map -> odom -> body`的变换关系，因此可以把该 TF 树用于`nav2`导航。
 
@@ -3767,9 +3770,9 @@ touch .go2_localizer/launch/go2_localizer.launch.py
 <depend>ros2launch</depend>
 ```
 
-##### 7.4.2.5 编译并执行 go2_localizer 功能包
+##### 7.4.2.5 编译并执行功能包
 
-在终端中进入工作空间根目录，编译[go2_driver](./src/base/go2_driver/)、[go2_description](./src/base/go2_description/)以及[go2_localizer](./src/map/go2_localizer/)功能包：
+在终端中进入工作空间根目录，编译[go2_driver](./src/base/go2_driver/)、[go2_description](./src/base/go2_description/)、[basefootprint](./src/map/basefootprint/)以及[go2_localizer](./src/map/go2_localizer/)功能包：
 
 ```bash
 colcon build --packages-select go2_driver go2_description go2_localizer
