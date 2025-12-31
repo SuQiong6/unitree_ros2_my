@@ -215,7 +215,7 @@ local_costmap:
       inflation_layer:
         plugin: "nav2_costmap_2d::InflationLayer"
         # inflation_radius: 0.6
-        inflation_radius: 0.4
+        inflation_radius: 0.35
         cost_scaling_factor: 3.0
 
 global_costmap:
