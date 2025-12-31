@@ -30,8 +30,8 @@ controller_server:
     controller_frequency: 20.0
     #min_x_velocity_threshold: 0.2
     min_x_velocity_threshold: 0.05
-    min_y_velocity_threshold: 0.0
-    #min_y_velocity_threshold: 0.2
+    #min_y_velocity_threshold: 0.0
+    min_y_velocity_threshold: 0.05
     #min_theta_velocity_threshold: 0.2
     min_theta_velocity_threshold: 0.05
     failure_tolerance: 0.3
@@ -54,32 +54,34 @@ controller_server:
       plugin: "dwb_core::DWBLocalPlanner"
       debug_trajectory_details: false
 
-      min_vel_x: 0.0
+      # min_vel_x: 0.0
+      min_vel_x: -0.4
       max_vel_x: 0.7
-      min_vel_y: 0.0
-      #min_vel_y: -0.4
-      max_vel_y: 0.0
-      #max_vel_y: 0.4
+      #min_vel_y: 0.0
+      min_vel_y: -0.4
+      #max_vel_y: 0.0
+      max_vel_y: 0.4
+      min_vel_theta: -1.7
       max_vel_theta: 1.7
       min_speed_xy: 0.0
-      max_speed_xy: 0.7
-      #max_speed_xy: 0.65
+      #max_speed_xy: 0.7
+      max_speed_xy: 0.8
       min_speed_theta: 0.0
 
       acc_lim_x: 1.5
-      acc_lim_y: 0.0
-      #acc_lim_y: 0.8
+      #acc_lim_y: 0.0
+      acc_lim_y: 0.8
       #acc_lim_theta: 2.5
       acc_lim_theta: 1.5
       decel_lim_x: -1.5
-      decel_lim_y: 0.0
-      #decel_lim_y: -0.8
+      #decel_lim_y: 0.0
+      decel_lim_y: -0.8
       #decel_lim_theta: -2.5
       decel_lim_theta: -1.5
 
       vx_samples: 20
-      vy_samples: 1
-      #vy_samples: 5
+      # vy_samples: 1
+      vy_samples: 5
       vtheta_samples: 20
       sim_time: 1.7
       linear_granularity: 0.05
@@ -98,10 +100,10 @@ controller_server:
           "GoalDist",
         ]
       BaseObstacle.scale: 0.02
-      PathAlign.scale: 32.0
-      #PathAlign.scale: 20.0
-      PathDist.scale: 32.0
-      #PathDist.scale: 20.0
+      #PathAlign.scale: 32.0
+      PathAlign.scale: 20.0
+      #PathDist.scale: 32.0
+      PathDist.scale: 20.0
       #GoalAlign.scale: 24.0
       GoalAlign.scale: 12.0
       GoalDist.scale: 24.0
@@ -241,14 +243,15 @@ velocity_smoother:
     smoothing_frequency: 20.0
     scale_velocities: false
     feedback: "OPEN_LOOP"
-    max_velocity: [0.6, 0.0, 1.7]
-    #max_velocity: [0.6, 0.2, 1.7]
-    min_velocity: [0.0, 0.0, -1.7]
-    #min_velocity: [0.0, -0.2, -1.7]
-    max_accel: [1.5, 0.0, 2.5]
-    #max_accel: [1.5, 0.8, 2.5]
-    max_decel: [-1.5, 0.0, -2.5]
-    #max_decel: [-1.5, -0.8, -2.5]
+    # max_velocity: [0.6, 0.0, 1.7]
+    max_velocity: [0.6, 0.2, 1.7]
+    # min_velocity: [0.0, 0.0, -1.7]
+    # min_velocity: [0.0, -0.2, -1.7]
+    min_velocity: [-0.4, -0.2, -1.7]
+    # max_accel: [1.5, 0.0, 2.5]
+    max_accel: [1.5, 0.8, 1.5]
+    # max_decel: [-1.5, 0.0, -2.5]
+    max_decel: [-1.5, -0.8, -1.5]
     odom_topic: /fastlio2/lio_odom
 
 lifecycle_manager_localization:
