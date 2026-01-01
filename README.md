@@ -3989,6 +3989,9 @@ colcon create pkg go2_nav2 --build-type ament_cmake
         vy_samples: 5 # 侧向速度采样点数
         vtheta_samples: 20 # 角速度采样点数
         sim_time: 1.7 # 轨迹模拟时间(s)
+        trans_stoped_velocity: 0.1 # 判断平移是否停止的速度阈值(m/s)
+        short_circuit_trajectory_evaluation: true # 是否启用轨迹评估短路，若某条规则较差则提前终止评估
+        stateful: true # 是否为有状态规划器，保留上次计算状态，平滑控制
         linear_granularity: 0.05 # 线速度采样粒度(m/s)
         angular_granularity: 0.025 # 角速度采样粒度(rad/s)
         transform_tolerance: 0.2 # 坐标变换容差(s)，允许的TF延迟时间
@@ -4010,6 +4013,8 @@ colcon create pkg go2_nav2 --build-type ament_cmake
         RotateToGoal.scale: 32.0 # 旋转到目标评分器权重
         RotateToGoal.slowing_factor: 5.0 # 旋转到目标减速因子
         RotateToGoal.lookahead_time: -1.0 # 旋转到目标前瞻时间
+        PathAlign.forward_point_distance: 0.1 # 路径对齐前瞻距离(m)，使用前方点计算路径对齐误差
+        GoalAlign.forward_point_distance: 0.1 # 目标对齐前瞻距离(m)，使用前方点计算目标对齐误差
   ```
 
 - 4 `smoother_server`节点：
@@ -4218,4 +4223,3 @@ ros2 launch go2_nav2 go2_nav2.launch.py
   <img src="./readme_image/32.gif" width="48%">
   <img src="./readme_image/33.gif" width="48%">
 </p>
-
