@@ -15,7 +15,7 @@ def generate_launch_description():
             launch_file_path=os.path.join(pgo_pkg, "launch", "pgo_launch.py")
         )
     )
-    bag_name = PythonExpression(["'~/map/run_' + str(int(__import__('time').time()))"])
+    bag_name = PythonExpression(["'./map/run_' + str(int(__import__('time').time()))"])
     bag_record = ExecuteProcess(
         cmd=[
             "ros2",
