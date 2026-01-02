@@ -56,8 +56,8 @@ controller_server:
       plugin: "dwb_core::DWBLocalPlanner"
       debug_trajectory_details: false
 
-      # min_vel_x: 0.0
-      min_vel_x: -0.2
+      min_vel_x: 0.0
+      # min_vel_x: -0.2
       max_vel_x: 0.7
       #min_vel_y: 0.0
       min_vel_y: -0.4
@@ -269,8 +269,8 @@ velocity_smoother:
     # max_velocity: [0.6, 0.0, 1.7]
     max_velocity: [0.6, 0.2, 0.7]
     # min_velocity: [0.0, 0.0, -1.7]
-    # min_velocity: [0.0, -0.2, -0.7]
-    min_velocity: [-0.2, -0.2, -1.7]
+    min_velocity: [0.0, -0.2, -0.7]
+    # min_velocity: [-0.2, -0.2, -1.7]
     # max_accel: [1.5, 0.0, 2.5]
     max_accel: [1.5, 0.8, 1.5]
     # max_decel: [-1.5, 0.0, -2.5]
