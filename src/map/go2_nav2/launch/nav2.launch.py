@@ -34,9 +34,9 @@ def generate_launch_description():
         cmd=[
             'taskset', '-c', '5-6',
             'ros2', 'launch', 'nav2_bringup', 'bringup_launch.py',
-            PythonExpression(["'map:=' + '", LaunchConfiguration('map'), "'"]),
+            PythonExpression(["'map:=' + '", map_yaml, "'"]),
             'use_sim_time:=false',
-            PythonExpression(["'params_file:=' + '", LaunchConfiguration('params_file'), "'"]),
+            PythonExpression(["'params_file:=' + '", params_file, "'"]),
             'autostart:=true',
         ],
         output='screen',
