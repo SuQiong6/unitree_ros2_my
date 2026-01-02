@@ -1,6 +1,6 @@
 from launch import LaunchDescription
 from launch.actions import DeclareLaunchArgument, TimerAction, ExecuteProcess
-from launch.substitutions import LaunchConfiguration, TextSubstitution
+from launch.substitutions import LaunchConfiguration, TextSubstitution, PythonExpression
 from launch.actions import IncludeLaunchDescription
 from launch.launch_description_sources import PythonLaunchDescriptionSource
 from ament_index_python.packages import get_package_share_directory
@@ -32,21 +32,14 @@ def generate_launch_description():
     # )
     bringup = ExecuteProcess(
         cmd=[
-            "taskset",
-            "-c",
-            "5-6",
-            "ros2",
-            "launch",
-            "nav2_bringup",
-            "bringup_launch.py",
-            TextSubstitution(text="map:="),
-            map_yaml,
-            TextSubstitution(text="use_sim_time:=false"),
-            TextSubstitution(text="params_file:="),
-            params_file,
-            TextSubstitution(text="autostart:=true"),
+            'taskset', '-c', '5-6',
+            'ros2', 'launch', 'nav2_bringup', 'bringup_launch.py',
+            PythonExpression(["'map:=' + '", LaunchConfiguration('map'), "'"]),
+            'use_sim_time:=false',
+            PythonExpression(["'params_file:=' + '", LaunchConfiguration('params_file'), "'"]),
+            'autostart:=true',
         ],
-        output="screen",
+        output='screen',
     )
 
     return LaunchDescription(
