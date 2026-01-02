@@ -63,8 +63,8 @@ controller_server:
       min_vel_y: -0.4
       #max_vel_y: 0.0
       max_vel_y: 0.4
-      min_vel_theta: -1.7
-      max_vel_theta: 1.7
+      min_vel_theta: -0.7
+      max_vel_theta: 0.7
       min_speed_xy: 0.0
       #max_speed_xy: 0.7
       max_speed_xy: 0.8
@@ -262,9 +262,9 @@ velocity_smoother:
     scale_velocities: false
     feedback: "OPEN_LOOP"
     # max_velocity: [0.6, 0.0, 1.7]
-    max_velocity: [0.6, 0.2, 1.7]
+    max_velocity: [0.6, 0.2, 0.7]
     # min_velocity: [0.0, 0.0, -1.7]
-    min_velocity: [0.0, -0.2, -1.7]
+    min_velocity: [0.0, -0.2, -0.7]
     # min_velocity: [-0.4, -0.2, -1.7]
     # max_accel: [1.5, 0.0, 2.5]
     max_accel: [1.5, 0.8, 1.5]
