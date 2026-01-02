@@ -4138,8 +4138,8 @@ colcon create pkg go2_nav2 --build-type ament_cmake
             min_obstacle_height: -0.2 # 最小障碍物高度(m)
             obstacle_max_range: 4.0 # 障碍物最大范围(m)
             obstacle_min_range: 0.2 # 障碍物最小范围(m)
-            raytrace_max_range: 5.0 # 射线追踪最大范围(m)
-            raytrace_min_range: 0.2 # 射线追踪最小范围(m)
+            raytrace_max_range: 5.0 # 射线追踪最大范围(m), 就算超过距离没有激光点也不敢确认是否有障碍物
+            raytrace_min_range: 0.2 # 射线追踪最小范围(m), 就算距离内没有激光点也不敢确认是否有障碍物
             clearing: true # 是否启用清除，启用后可以清除动态障碍物
             marking: true # 是否启用标记，启用后可以标记障碍物
             data_type: "PointCloud2" # 数据类型
