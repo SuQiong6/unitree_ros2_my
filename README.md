@@ -1,8 +1,8 @@
-# Go2 Pro 开发学习记录
+# Go2 Pro 开发
 
 ## 目录
 
-- [Go2 Pro 开发学习记录](#go2-pro-开发学习记录)
+- [Go2 Pro 开发](#go2-pro-开发)
   - [目录](#目录)
   - [第一章 Go2 Pro 破解开启权限](#第一章-go2-pro-破解开启权限)
     - [1.1 jaibreak 获取 root 权限](#11-jaibreak-获取-root-权限)
