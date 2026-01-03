@@ -21,7 +21,7 @@ public:
         tf_listener_(tf_buffer_),
         tf_broadcaster_(std::make_shared<tf2_ros::TransformBroadcaster>(this))
   {
-    parent_frame_ = this->declare_parameter<std::string>("parent_frame", "odom"); // or "odom"
+    parent_frame_ = this->declare_parameter<std::string>("parent_frame", "odom");
     base_frame_ = this->declare_parameter<std::string>("base_frame", "base");
     footprint_frame_ = this->declare_parameter<std::string>("footprint_frame", "base_footprint");
     publish_rate_hz_ = this->declare_parameter<double>("publish_rate_hz", 50.0);
@@ -51,7 +51,7 @@ private:
 
     try
     {
-      // 取最新 TF（最稳，避免 extrapolation）
+      // 取最新TF
       if (use_latest_tf_)
       {
         tf_parent_base = tf_buffer_.lookupTransform(
@@ -61,7 +61,7 @@ private:
       }
       else
       {
-        // 使用当前时间（如果你的 TF 链严格同步也可以）
+        // 使用当前时间
         tf_parent_base = tf_buffer_.lookupTransform(
             parent_frame_, base_frame_,
             tf2_ros::fromRclcpp(this->now()),
@@ -70,21 +70,19 @@ private:
     }
     catch (const tf2::TransformException &ex)
     {
-      // 别刷屏：低频打印
       RCLCPP_WARN_THROTTLE(this->get_logger(), *this->get_clock(), 2000,
                            "TF lookup failed (%s -> %s): %s",
                            parent_frame_.c_str(), base_frame_.c_str(), ex.what());
       return;
     }
 
-    // 从 parent->base 的旋转里提取 yaw
-    // const double yaw = tf2::getYaw(tf_parent_base.transform.rotation);
+    // 从parent->base的旋转中提取yaw
     const auto &qmsg = tf_parent_base.transform.rotation;
     tf2::Quaternion q_from_tf(qmsg.x, qmsg.y, qmsg.z, qmsg.w);
     double roll, pitch, yaw;
     tf2::Matrix3x3(q_from_tf).getRPY(roll, pitch, yaw);
 
-    // 发布 parent->base_footprint：x/y 来自 base，z=0，roll/pitch=0，只保留 yaw
+    // 发布 parent->base_footprint：x/y/yaw来自base，z/roll/pitch=0
     geometry_msgs::msg::TransformStamped tf_parent_footprint;
     tf_parent_footprint.header.stamp = this->now();
     tf_parent_footprint.header.frame_id = parent_frame_;

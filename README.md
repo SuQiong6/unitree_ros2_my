@@ -10,14 +10,14 @@
   - [第二章 Go2 开发环境搭建](#第二章-go2-开发环境搭建)
     - [2.1 安装 Unitree ROS2 及 SDK2](#21-安装-unitree-ros2-及-sdk2)
       - [2.1.1 下载 unitree\_ros2](#211-下载-unitree_ros2)
-    - [2.1.2 安装依赖](#212-安装依赖)
-    - [2.1.3 安装 unitree\_sdk2](#213-安装-unitree_sdk2)
+      - [2.1.2 安装依赖](#212-安装依赖)
+      - [2.1.3 安装 unitree\_sdk2](#213-安装-unitree_sdk2)
     - [2.2 网络配置](#22-网络配置)
     - [2.3 本仓库安装](#23-本仓库安装)
   - [第三章 Go2 开发实例(高层运动控制)](#第三章-go2-开发实例高层运动控制)
     - [3.1 ROS2 基本概念](#31-ros2-基本概念)
-    - [3.1.1 节点(Node)](#311-节点node)
-    - [3.1.2 话题(Topic)](#312-话题topic)
+      - [3.1.1 节点(Node)](#311-节点node)
+      - [3.1.2 话题(Topic)](#312-话题topic)
       - [3.1.3 发布(Publish)与订阅(Subscribe)](#313-发布publish与订阅subscribe)
       - [3.1.4 服务(Service)](#314-服务service)
     - [3.2 案例简介](#32-案例简介)
@@ -104,8 +104,8 @@
         - [5.4.2.6 编译并执行功能包](#5426-编译并执行功能包)
       - [5.4.3 Python 驱动功能实现](#543-python-驱动功能实现)
         - [5.4.3.1 节点实现](#5431-节点实现)
-      - [5.4.3.2 rviz 配置文件](#5432-rviz-配置文件)
-      - [5.4.3.3 配置依赖文件](#5433-配置依赖文件)
+        - [5.4.3.2 rviz 配置文件](#5432-rviz-配置文件)
+        - [5.4.3.3 配置依赖文件](#5433-配置依赖文件)
         - [5.4.3.4 构建 launch 文件](#5434-构建-launch-文件)
         - [5.4.3.5 构建 params 参数文件](#5435-构建-params-参数文件)
         - [5.4.3.6 编译并执行功能包](#5436-编译并执行功能包)
@@ -238,6 +238,11 @@
       - [7.4.4 Nav2 导航](#744-nav2-导航)
         - [7.4.4.1 创建 go2\_nav2 功能包](#7441-创建-go2_nav2-功能包)
         - [7.4.4.2 编译并执行功能包](#7442-编译并执行功能包)
+      - [7.4.5 跨域导航通信](#745-跨域导航通信)
+        - [7.4.5.1 跨域通信架构](#7451-跨域通信架构)
+        - [7.4.5.2 PC 端跨域通信配置](#7452-pc-端跨域通信配置)
+        - [7.4.5.3 Jetson Orin NX 端跨域通信配置](#7453-jetson-orin-nx-端跨域通信配置)
+        - [7.4.5.4 跨域导航通信测试](#7454-跨域导航通信测试)
 
 ## 第一章 Go2 Pro 破解开启权限
 
@@ -384,14 +389,14 @@ vim ~/.bashrc
 source /opt/ros/humble/setup.bash
 ```
 
-### 2.1.2 安装依赖
+#### 2.1.2 安装依赖
 
 ```bash
 sudo apt install ros-humble-rmw-cyclonedds-cpp
 sudo apt install ros-humble-rosidl-generator-dds-idl
 ```
 
-### 2.1.3 安装 unitree_sdk2
+#### 2.1.3 安装 unitree_sdk2
 
 获取 Go2 官方 SDK：
 
@@ -502,11 +507,11 @@ ROS2 的通信机制基于发布-订阅模型(`Publish-Subscribe Model`)，其�
    <img src="readme_image/05.png" alt="ROS2通信结构" style="width: 40%">
 </p>
 
-### 3.1.1 节点(Node)
+#### 3.1.1 节点(Node)
 
 节点(`Node`)是真正运行代码的实体，类似一个进程/模块。它内部可以同时创建多个发布对象（`Publisher`）和多个订阅对象（`Subscription`），相当于一个容器。
 
-### 3.1.2 话题(Topic)
+#### 3.1.2 话题(Topic)
 
 话题(`Topic`)是节点之间进行通信的通道，节点通过发布(`Publish`)和订阅(`Subscribe`)。Go2 的 ROS2 是基于`DDS`中间件实现的。话题来交换信息。每个话题都有一个名称和数据类型。<u><strong>话题其实就是一个平台，发布或订阅对象定义了该话题及相关数据格式，都会发布到这一个平台或者从这个平台获得数据。也就是说，一个话题就只有一个对应的平台，所有对象都是给这个话题发送数据，或者从这个话题订阅数据的</strong></u>。
 
@@ -1990,11 +1995,11 @@ ros2 launch go2_driver driver.launch.py
 
 在功能包[go2_driver_py](./src/base/go2_driver_py/)的[go2_driver_py](./src/base/go2_driver_py/go2_driver_py/)目录下，编辑[driver_py.py](./src/base/go2_driver_py/go2_driver_py/driver_py.py)文件，实现功能同 C++ 驱动节点实现。
 
-#### 5.4.3.2 rviz 配置文件
+##### 5.4.3.2 rviz 配置文件
 
 新建[rviz](./src/base/go2_driver_py/rviz/)文件夹，同理于 C++ 实现，配置并保存[display.rviz](./src/base/go2_driver_py/rviz/display.rviz)文件。
 
-#### 5.4.3.3 配置依赖文件
+##### 5.4.3.3 配置依赖文件
 
 相比于 C++ 需要编辑[CMakeLists.txt](./src/base/go2_driver/CMakeLists.txt)，从而配置依赖及功能包安装，Python 功能包的依赖和安装需要对功能包路径下的[setup.py](./src/base/go2_driver_py/setup.py)文件进行编辑。
 
@@ -4223,3 +4228,183 @@ ros2 launch go2_nav2 go2_nav2.launch.py
   <img src="./readme_image/32.gif" width="48%">
   <img src="./readme_image/33.gif" width="48%">
 </p>
+
+#### 7.4.5 跨域导航通信
+
+考虑到实际应用中，`fastlio2 + localizer`的`cpu`算法在高频率下运行会占用较多计算资源，影响`nav2`的实时性，因此可以将高层控制与数据采集部署在 Jetson Orin NX 等边缘计算设备上，而将`fastlio2 + localizer +nav2`部署在主机或服务器等高性能处理器上，通过`ROS2`的分布式通信功能实现跨域导航控制。
+
+##### 7.4.5.1 跨域通信架构
+
+在该通信架构中，Jetson Orin NX 端运行数据采集和运动控制功能包，采集`Livox MID360`点云及`IMU`数据，并通过`go2_twist_bridge`功能包将订阅的`/cmd_vel`话题转换为`unitree_api/msg/Request`消息发送给 Go2 机器人，实现运动控制，架构如下所示：
+
+<p align="center">
+   <img src="readme_image/34.png" alt="跨域通信架构" style="width: 80%">
+</p>
+
+##### 7.4.5.2 PC 端跨域通信配置
+
+PC 与 Jetson Orin NX 通过`ROS2`的`CycloneDDS`通信协议进行数据交互，但由于之前在环境变量中配置`unitree_ros2`中的`setup.bash`文件，且强行绑定了`eno1`网卡进行通信，因此首先需要在`.bashrc`文件中注释掉之前添加的环境变量配置：
+
+```bash
+#source /home/wizard/unitree_ros2/setup.sh
+```
+
+根据上述通信架构，PC 端将在`domain=1`下运行定位和导航功能包，订阅 Jetson Orin NX 端在`domain=1`下发布的`/livox/lidar`及`/livox/imu`话题，并发布`/cmd_vel`话题至 Jetson Orin NX 端的`domain=1`下。因此需要将`cylconedds`配置在`domain=1`，且可多播通信的环境下运行。在`$HOME`目录下创建并编辑`dds_pc.sh`脚本文件：
+
+```shell
+export RMW_IMPLEMENTATION=rmw_cyclonedds_cpp
+export ROS_DOMAIN_ID=1
+export CYCLONEDDS_URI="
+<CycloneDDS>
+  <Domain>
+    <General>
+      <AllowMulticast>true</AllowMulticast>
+      <Interfaces>
+        <NetworkInterface name=\"enp14s0\" priority=\"default\" multicast=\"true\"/>
+      </Interfaces>
+    </General>
+    <Discovery>
+      <Peers>
+        <Peer address=\"192.168.3.139\"/>
+      </Peers>
+    </Discovery>
+  </Domain>
+</CycloneDDS>"
+```
+
+其中：
+
+- `enp14s0`为 PC 端的网卡名称，需与 Jetson Orin NX 端的无线网卡处于同一网段；
+- `192.168.3.139`为 Jetson Orin NX 端的无线网卡`ip`地址。
+
+##### 7.4.5.3 Jetson Orin NX 端跨域通信配置
+
+同理于 PC 端，需要在`.bashrc`文件中注释掉之前添加的环境变量配置：
+
+```bash
+#source /home/wizard/unitree_ros2/setup.sh
+```
+
+Jetson Orin NX 端将在`domain=1`下运行数据采集和运动控制功能包，发布`/livox/lidar`及`/livox/imu`话题，并订阅 PC 端在`domain=1`下发布的`/cmd_vel`话题。由于订阅的`/cmd_vel`话题处于`domain=1`下，因此需要一个中间桥接节点将`domain=1`下的`/cmd_vel`话题重新发布为`domain=0`下的`/cmd_vel`话题，并利用`go2_twist_bridge`功能包将该速度消息转换为`unitre_api/msg/Request`消息发送给 Go2。
+
+因此需要配置三个环境变量脚本文件：
+source ./dds_pc_wifi.sh
+在`$HOME`目录下创建并编辑`dds_jetson_pc.sh`脚本文件：
+
+```shell
+#!/bin/bash
+export RMW_IMPLEMENTATION=rmw_cyclonedds_cpp
+export ROS_DOMAIN_ID=1
+export CYCLONEDDS_URI="
+<CycloneDDS>
+  <Domain>
+    <General>
+      <AllowMulticast>true</AllowMulticast>
+      <Interfaces>
+        <NetworkInterface name=\"lo\" priority=\"default\" multicast=\"false\"/>
+        <NetworkInterface name=\"wlP1p1s0\" priority=\"default\" multicast=\"true\"/>
+      </Interfaces>
+    </General>
+
+    <Discovery>
+      <Peers>
+        <Peer address=\"192.168.3.99\"/>
+      </Peers>
+    </Discovery>
+  </Domain>
+</CycloneDDS>"
+```
+
+其中：
+
+- `wlP1p1s0`为 Jetson Orin NX 端的无线网卡名称，需与 PC 端的有线网卡处于同一网段；
+- `lo`为本地回环网卡名称，用于节点间本地通信；
+- `192.168.3.99`为 PC 端的网卡`ip`地址。
+
+在`$HOME`目录下创建并编辑`dds_jetson_go2.sh`脚本文件：
+
+```shell
+export RMW_IMPLEMENTATION=rmw_cyclonedds_cpp
+export ROS_DOMAIN_ID=0
+export CYCLONEDDS_URI="
+<CycloneDDS>
+  <Domain>
+    <General>
+      <AllowMulticast>true</AllowMulticast>
+      <Interfaces>
+        <NetworkInterface name=\"eno1\" priority=\"default\" multicast=\"true\"/>
+      </Interfaces>
+    </General>
+  </Domain>
+</CycloneDDS>"
+```
+
+其中，`eno1`为 Jetson Orin NX 端的有线网卡名称，用于与 Go2 机器人通信。
+
+在`$HOME`目录下创建并编辑`dds_bridge.sh`脚本文件：
+
+```shell
+export RMW_IMPLEMENTATION=rmw_cyclonedds_cpp
+export CYCLONEDDS_URI="
+<CycloneDDS>
+  <Domain>
+    <General>
+      <AllowMulticast>true</AllowMulticast>
+      <Interfaces>
+        <NetworkInterface name=\"eno1\" priority=\"default\" multicast=\"true\"/>
+        <NetworkInterface name=\"wlP1p1s0\" priority=\"default\" multicast=\"true\"/>
+      </Interfaces>
+    </General>
+  </Domain>
+</CycloneDDS>"
+```
+
+其中：
+
+- `eno1`为 Jetson Orin NX 端的有线网卡名称，用于与 Go2 机器人通信；
+- `wlP1p1s0`为 Jetson Orin NX 端的无线网卡名称，用于与 PC 端通信。
+
+同时配置一个桥接节点参数文件，在`$HOME`目录下创建并编辑`bridge_cmd_vel.yaml`文件：
+
+```yaml
+name: cmd_vel_bridge
+from_domain: 1
+to_domain: 0
+topics:
+  /cmd_vel:
+    type: geometry_msgs/msg/Twist
+```
+
+##### 7.4.5.4 跨域导航通信测试
+
+在 Jetson Orin NX 端，打开三个终端，分别执行如下指令：
+
+终端 1(`domain=1`，执行`msg_MID360_launch.py`)：
+
+```bash
+source dds_jetson_pc.sh
+ros2 launch livox_ros_driver2 msg_MID360_launch.py
+```
+
+终端 2(`CycloneDDS` 桥接节点，将`domain=1`下的`/cmd_vel`话题桥接到`domain=0`下)：
+
+```bash
+source ./dds_bridge.sh
+ros2 run domain_bridge domain_bridge --from 1 --to 0 ./bridge_cmd_vel.yaml
+```
+
+终端 3(`domain=0`，执行`go2_twist_bridge`功能包)：
+
+```bash
+source ~/dds_jetson_go2.sh
+ros2 launch go2_twist_bridge twist_bridge.launch.py
+```
+
+在 PC 端，打开一个终端，执行如下指令：
+
+```bash
+source ./dds_pc.sh
+ros2 launch go2_nav2 nav2_on_pc.launch.py
+```
+
+在`rviz2`中查看定位效果并发布导航命令。
