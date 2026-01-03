@@ -237,7 +237,8 @@
         - [7.4.3.5 配置 Nav2 栅格化地图](#7435-配置-nav2-栅格化地图)
       - [7.4.4 Nav2 导航](#744-nav2-导航)
         - [7.4.4.1 创建 go2\_nav2 功能包](#7441-创建-go2_nav2-功能包)
-        - [7.4.4.2 编译并执行功能包](#7442-编译并执行功能包)
+        - [7.4.4.2 nav2 配置](#7442-nav2-配置)
+        - [7.4.4.3 编译并执行功能包](#7443-编译并执行功能包)
       - [7.4.5 跨域导航通信](#745-跨域导航通信)
         - [7.4.5.1 跨域通信架构](#7451-跨域通信架构)
         - [7.4.5.2 PC 端跨域通信配置](#7452-pc-端跨域通信配置)
@@ -3919,6 +3920,8 @@ colcon create pkg go2_nav2 --build-type ament_cmake
 
 新建[params](./src/map/go2_nav2/params/)目录，并创建[nav2_params.yaml](./src/map/go2_nav2/params/nav2_params.yaml)配置文件(由于使用`fastlio2 + localizer`的定位方式，因此没有配置`amcl`相关参数)。
 
+##### 7.4.4.2 nav2 配置
+
 配置文件内容中，主要修改以下参数：
 
 - 1 `bt_navigator`节点：
@@ -4207,7 +4210,7 @@ colcon create pkg go2_nav2 --build-type ament_cmake
         - local_costmap # 局部代价地图
   ```
 
-##### 7.4.4.2 编译并执行功能包
+##### 7.4.4.3 编译并执行功能包
 
 在终端中进入工作空间根目录，编译[go2_nav2](./src/map/go2_nav2/)功能包：
 
