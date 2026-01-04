@@ -146,7 +146,6 @@ def generate_launch_description():
                 package="rviz2",
                 executable="rviz2",
                 arguments=["-d", os.path.join(go2_driver_pkg, "rviz", "display.rviz")],
-                condition=IfCondition(LaunchConfiguration("use_rviz")),
             ),
         ]
     )
