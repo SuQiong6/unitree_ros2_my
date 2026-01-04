@@ -244,6 +244,7 @@
         - [7.4.5.2 PC 端跨域通信配置](#7452-pc-端跨域通信配置)
         - [7.4.5.3 Jetson Orin NX 端跨域通信配置](#7453-jetson-orin-nx-端跨域通信配置)
         - [7.4.5.4 跨域导航通信测试](#7454-跨域导航通信测试)
+        - [7.4.5.5 CLI 重置方法实现跨设备通信](#7455-cli-重置方法实现跨设备通信)
 
 ## 第一章 Go2 Pro 破解开启权限
 
@@ -4411,3 +4412,40 @@ ros2 launch go2_nav2 nav2_on_pc.launch.py
 ```
 
 在`rviz2`中查看定位效果并发布导航命令。
+
+##### 7.4.5.5 CLI 重置方法实现跨设备通信
+
+除了上述方法外，也可以通过每次 Jetson Orin NX 开机，重新配置`CLI`并识别 Go2 的方式实现跨设备通信。具体做法如下：
+
+- 1. 在 Jetson Orin NX 和 PC 的`.bashrc`文件中注释掉之前添加的环境变量配置，并添加`RMW_IMPLEMENTATION`环境变量：
+
+  ```bash
+  #source /home/wizard/unitree_ros2/setup.sh
+  export RMW_IMPLEMENTATION=rmw_cyclonedds_cpp
+  ```
+
+- 2. 在 Jetson Orin NX 每次开机后，打开终端，执行如下指令，重新配置`CLI`识别 Go2 机器人：
+
+  ```bash
+  source ~/unitree_ros2/setup.sh
+  ros2 daemon stop
+  ros2 daemon start
+  ```
+
+  此步骤是为了`CLI`能够正确识别并配置 Go2 机器人的网口，若不执行该步骤，可能会导致无法通过`ROS2`与 Go2 机器人通信，且无法订阅和发布 Go2 相关话题。也可以直接写成一个脚本文件`refresh_daemon.sh`，每次开机后执行该脚本文件即可。
+
+此时关闭终端，便可正常运行功能包，此时`CLI`已正确识别 Go2，且`CycloneDDS`没有强绑定网卡，可以实现跨设备通信。
+
+此时在 PC 中实现导航与定位的方式为：
+
+- 1. Jetson Orin NX 端运行数据采集、运动控制及 Go2 状态发布功能包，即：作为上位机 PC 与 Go2 及传感器间的数据交换桥梁，不参与算法。在终端中执行如下指令：
+
+  ```bash
+  ros2 launch go2_driver driver_on_jetson.launch.py
+  ```
+
+- 2. 在 PC 端运行定位与导航功能包。在终端中执行如下指令：
+
+  ```bash
+  ros2 launch go2_nav2 nav2_on_pc.launch.py
+  ```
