@@ -5,7 +5,7 @@ bt_navigator:
     robot_base_frame: base_footprint
     odom_topic: /fastlio2/lio_odom
     # bt_loop_duration: 10
-    bt_loop_duration: 20
+    bt_loop_duration: 100
     default_server_timeout: 20
     enable_groot_monitoring: false
 
@@ -16,8 +16,8 @@ planner_server:
     planner_plugins: ["GridBased"]
     GridBased:
       plugin: "nav2_navfn_planner/NavfnPlanner"
-      # tolerance: 0.5
-      tolerance: 0.3
+      tolerance: 0.5
+      # tolerance: 0.3
       use_astar: false
       allow_unknown: true
 
@@ -25,6 +25,7 @@ controller_server:
   ros__parameters:
     use_sim_time: false
     controller_frequency: 20.0
+    # controller_frequency: 50.0
     # controller_frequency: 5.0
     #min_x_velocity_threshold: 0.2
     min_x_velocity_threshold: 0.05
@@ -33,6 +34,7 @@ controller_server:
     #min_theta_velocity_threshold: 0.2
     min_theta_velocity_threshold: 0.05
     failure_tolerance: 0.3
+    # failure_tolerance: 0.5
     progress_checker_plugin: "progress_checker"
     goal_checker_plugins: ["goal_checker"]
     controller_plugins: ["FollowPath"]
@@ -192,8 +194,8 @@ local_costmap:
       height: 6
       resolution: 0.05
       # resolution: 0.07
-      # robot_radius: 0.3
-      # footprint: "[[0.38, 0.2], [0.38, -0.2], [-0.39, -0.2], [-0.39, 0.2]]"
+      robot_radius: 0.4
+      footprint: "[[0.38, 0.2], [0.38, -0.2], [-0.39, -0.2], [-0.39, 0.2]]"
       transform_tolerance: 0.5
       # transform_tolerance: 1.0
       plugins: ["voxel_layer", "inflation_layer"]
@@ -230,8 +232,8 @@ local_costmap:
 
       inflation_layer:
         plugin: "nav2_costmap_2d::InflationLayer"
-        inflation_radius: 0.6
-        # inflation_radius: 0.1
+        # inflation_radius: 0.6
+        inflation_radius: 0.4
         cost_scaling_factor: 3.0
 
 global_costmap:
@@ -244,7 +246,7 @@ global_costmap:
       global_frame: map
       robot_base_frame: base_footprint
       resolution: 0.02
-      # robot_radius: 0.39 # TODO: adjust according to robot size
+      # robot_radius: 0.4
       # transform_tolerance: 0.2
       transform_tolerance: 0.5
       plugins: ["static_layer", "inflation_layer"]
@@ -255,8 +257,8 @@ global_costmap:
 
       inflation_layer:
         plugin: "nav2_costmap_2d::InflationLayer"
-        inflation_radius: 0.6
-        # inflation_radius: 0.2
+        # inflation_radius: 0.6
+        inflation_radius: 0.4
         cost_scaling_factor: 3.0
 
 velocity_smoother:
