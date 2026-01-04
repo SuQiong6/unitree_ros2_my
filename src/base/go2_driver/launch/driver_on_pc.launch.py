@@ -1,10 +1,3 @@
-"""
-launch文件需要集成的功能：
-    1. 机器人模型可视化；
-    2. 速度消息桥接；
-    3. 里程计消息发布、广播里程计坐标变换、发布关节状态信息。
-"""
-
 from launch import LaunchDescription
 from launch_ros.actions import Node
 from launch.actions import IncludeLaunchDescription, DeclareLaunchArgument

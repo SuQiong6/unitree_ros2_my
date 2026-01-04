@@ -7,7 +7,9 @@ from launch.actions import (
 )
 from launch_ros.actions import Node
 from ament_index_python.packages import get_package_share_directory
-from launch.substitutions import LaunchConfiguration, TextSubstitution
+from launch.substitutions import LaunchConfiguration, TextSubstitution, Command
+from launch.conditions import IfCondition
+from launch_ros.parameter_descriptions import ParameterValue
 
 import os
 
@@ -15,18 +17,33 @@ import os
 def generate_launch_description():
     go2_driver_pkg = get_package_share_directory("go2_driver")
     # 包含驱动
-    go2_driver = IncludeLaunchDescription(
-        launch_description_source=PythonLaunchDescriptionSource(
-            launch_file_path=os.path.join(
-                go2_driver_pkg, "launch", "driver_on_pc.launch.py"
-            )
-        ),
-        launch_arguments={
-            "use_rviz": "true",
-        }.items(),
-    )
+    # go2_driver = IncludeLaunchDescription(
+    #     launch_description_source=PythonLaunchDescriptionSource(
+    #         launch_file_path=os.path.join(
+    #             go2_driver_pkg, "launch", "driver_on_pc.launch.py"
+    #         )
+    #     ),
+    #     launch_arguments={
+    #         "use_rviz": "true",
+    #     }.items(),
+    # )
     # localizer包安装路径
     localizer_pkg = get_package_share_directory("localizer")
+    # go2_description包安装路径
+    go2_description_pkg = get_package_share_directory("go2_description")
+    # 声明机器人urdf文件路径参数
+    model = DeclareLaunchArgument(
+        name="urdf_path",
+        default_value=os.path.join(go2_description_pkg, "urdf", "go2_description.urdf"),
+    )
+    # 使用xacro读取urdf文件中的机器人描述文本，并赋值给robot_desc
+    robot_desc = ParameterValue(Command(["xacro ", LaunchConfiguration("urdf_path")]))
+    # 定义发布机器人urdf文件节点，调用ROS2包'robot_state_publisher'发布
+    robot_state_publisher = Node(
+        package="robot_state_publisher",
+        executable="robot_state_publisher",
+        parameters=[{"robot_description": robot_desc}],
+    )
     # go2_localizer包安装路径
     go2_localizer_pkg = get_package_share_directory("go2_localizer")
     # localizer配置
@@ -105,7 +122,8 @@ def generate_launch_description():
     )
     return LaunchDescription(
         [
-            go2_driver,
+            # go2_driver,
+            model,
             # localizer重定位launch文件
             IncludeLaunchDescription(
                 launch_description_source=PythonLaunchDescriptionSource(
@@ -121,6 +139,14 @@ def generate_launch_description():
             Node(
                 package="basefootprint",
                 executable="base_footprint_publisher",
+            ),
+            robot_state_publisher,
+            # rviz2节点，并指定rviz配置文件
+            Node(
+                package="rviz2",
+                executable="rviz2",
+                arguments=["-d", os.path.join(go2_driver_pkg, "rviz", "display.rviz")],
+                condition=IfCondition(LaunchConfiguration("use_rviz")),
             ),
         ]
     )
