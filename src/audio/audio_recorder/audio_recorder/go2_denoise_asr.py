@@ -44,20 +44,21 @@ class AudioRecorder(Node):
 
 
 # ---------- stop triggers: b or Enter (no pynput) ----------
-def wait_keypress_b(stop_fn):
-    """Linux TTY: press 'b' to stop (no Enter needed)."""
+def wait_keypress_b(stop_event, stop_fn, target_key="b"):
+    """Linux TTY: press 'b' to stop (no Enter needed). Exits when stop_event is set."""
     if not sys.stdin.isatty():
         return
     fd = sys.stdin.fileno()
     old = termios.tcgetattr(fd)
     try:
         tty.setcbreak(fd)
-        while True:
+        while not stop_event.is_set():
             r, _, _ = select.select([sys.stdin], [], [], 0.1)
             if r:
                 ch = sys.stdin.read(1)
-                if ch == "b":
+                if ch == target_key:
                     stop_fn()
+                    stop_event.set()
                     break
     finally:
         termios.tcsetattr(fd, termios.TCSADRAIN, old)
@@ -139,9 +140,12 @@ def enhance_voice(pcm_i16: np.ndarray, sr: int) -> np.ndarray:
     # spectral denoise (optional)
     try:
         import noisereduce as nr
+
         n = max(1, min(len(x) // 4, int(sr * 0.5)))
         noise_clip = x[:n]
-        x = nr.reduce_noise(y=x, sr=sr, y_noise=noise_clip, stationary=True, prop_decrease=1.0)
+        x = nr.reduce_noise(
+            y=x, sr=sr, y_noise=noise_clip, stationary=True, prop_decrease=1.0
+        )
     except Exception:
         pass
 
@@ -182,6 +186,7 @@ def asr_zh(audio_f32: np.ndarray, sr: int, model_size: str):
     # faster-whisper first
     try:
         from faster_whisper import WhisperModel
+
         model = WhisperModel(model_size, device="auto", compute_type="auto")
         segments, _info = model.transcribe(
             audio_16k,
@@ -197,8 +202,11 @@ def asr_zh(audio_f32: np.ndarray, sr: int, model_size: str):
     # openai-whisper fallback
     try:
         import whisper
+
         model = whisper.load_model(model_size)
-        result = model.transcribe(audio_16k, language="zh", task="transcribe", fp16=False)
+        result = model.transcribe(
+            audio_16k, language="zh", task="transcribe", fp16=False
+        )
         return (result.get("text") or "").strip()
     except Exception as e_w:
         raise RuntimeError(f"ASR failed: {e_w}")
@@ -216,24 +224,33 @@ def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--topic", default="/audiosender")
     parser.add_argument("--outdir", default="./audio_out")
-    parser.add_argument("--model", default="small", help="tiny/base/small/medium/large-v3")
+    parser.add_argument(
+        "--model", default="small", help="tiny/base/small/medium/large-v3"
+    )
     args = parser.parse_args()
 
     rclpy.init()
     node = AudioRecorder(args.topic)
 
     # stop listeners
-    t_b = threading.Thread(target=wait_keypress_b, args=(node.stop,), daemon=True)
-    t_b.start()
-    t_enter = threading.Thread(target=wait_enter, args=(node.stop,), daemon=True)
-    t_enter.start()
+    stop_event = threading.Event()
 
+    t_b = threading.Thread(
+        target=wait_keypress_b, args=(stop_event, node.stop), daemon=True
+    )
+    t_b.start()
+
+    t_enter = threading.Thread(
+        target=wait_enter, args=(lambda: (node.stop(), stop_event.set())), daemon=True
+    )
+    t_enter.start()
     try:
         while rclpy.ok() and not node.stopped():
             rclpy.spin_once(node, timeout_sec=0.1)
     except KeyboardInterrupt:
         node.stop()
     finally:
+        stop_event.set()
         pkts, total = node.dump()
 
         outdir = Path(args.outdir)
@@ -251,7 +268,9 @@ def main():
         ret = try_decode_opus(pkts, wav_path)
 
         if ret is None:
-            print("[ERROR] Opus decode failed. 可能不是 Opus，或 msg.data 不是单包 Opus packet。")
+            print(
+                "[ERROR] Opus decode failed. 可能不是 Opus，或 msg.data 不是单包 Opus packet。"
+            )
             print("至少已保存 audiosender.pkts，后面换解码器很好处理。")
         else:
             import soundfile as sf
