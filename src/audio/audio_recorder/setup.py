@@ -24,8 +24,8 @@ setup(
     entry_points={
         "console_scripts": [
             "record_audiosender = audio_recorder.record_audiosender:main",
-            "go2_speaker=audio_recorder.go2_speaker:main",
-            "go2_denoise_asr=audio_recorder.go2_denoise_asr:main",
+            "go2_speaker = audio_recorder.go2_speaker:main",
+            "go2_denoise_asr = audio_recorder.go2_denoise_asr:main",
         ],
     },
 )
