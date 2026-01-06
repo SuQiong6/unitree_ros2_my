@@ -186,6 +186,7 @@ def asr_zh(audio_f32: np.ndarray, sr: int, model_size: str):
 
     # faster-whisper first
     try:
+        raise RuntimeError("skip faster-whisper on Jetson")  # 强制跳过
         from faster_whisper import WhisperModel
 
         model = WhisperModel(model_size, device="auto", compute_type="auto")
@@ -214,7 +215,7 @@ def asr_zh(audio_f32: np.ndarray, sr: int, model_size: str):
         # )
         print("[ASR] transcribing...")
         result = model.transcribe(
-            audio_16k, language="zh", task="transcribe", fp16=torch.cuda.is_available()
+            audio_16k, language="zh", task="transcribe", fp16=False
         )
         return (result.get("text") or "").strip()
     except Exception as e_w:
