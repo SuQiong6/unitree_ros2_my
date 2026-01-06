@@ -4449,3 +4449,52 @@ ros2 launch go2_nav2 nav2_on_pc.launch.py
   ```bash
   ros2 launch go2_nav2 nav2_on_pc.launch.py
   ```
+
+
+
+ #TODO: 增加llama+Deepseek的部署章节
+
+```bash
+sudo apt update
+sudo apt install -y git cmake build-essential ninja-build pkg-config python3 python3-pip curl
+sudo apt install -y ccache
+git clone https://github.com/ggml-org/llama.cpp
+cd llama.cpp
+git submodule update --init --recursive
+
+cmake -S . -B build -G Ninja -DGGML_CUDA=ON -DCMAKE_BUILD_TYPE=Release -DCMAKE_CUDA_ARCHITECTURES=87
+cmake --build build -j$(nproc)
+```
+
+生成的`server`一般在：
+
+```bash
+ls -lh build/bin/llama-server
+```
+
+下载模型：
+
+```bash
+pip install -U "huggingface_hub[cli]"
+mkdir -p ~/llm_gguf
+cd ~/llm_gguf
+hf download bartowski/DeepSeek-R1-Distill-Qwen-7B-GGUF --include "DeepSeek-R1-Distill-Qwen-7B-Q4_K_M.gguf" --local-dir ./
+```
+
+启动：
+
+```bash
+~/Code/llama.cpp/build/bin/llama-server   -m ~/llm_gguf/DeepSeek-R1-Distill-Qwen-7B-Q4_K_M.gguf   --host 127.0.0.1 --port 8080   --ctx-size 2048   --n-gpu-layers 999
+```
+
+本机测试：
+
+```bash
+curl http://127.0.0.1:8080/v1/chat/completions \
+  -H "Content-Type: application/json" \
+  -d '{
+    "model":"local",
+    "messages":[{"role":"user","content":"你好"}],
+    "temperature":0.7
+  }'
+```
