@@ -5,7 +5,7 @@ from std_msgs.msg import String
 
 class Go2_Speaker(Node):
     def __init__(self):
-        super().__init__("go2_ctrl_py")
+        super().__init__("go2_speaker")
         self.req_pub_ = self.create_publisher(String, "/audiohub/player/state", 10)
         self.timer_ = self.create_timer(20, self.on_timer)
 
