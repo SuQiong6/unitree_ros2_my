@@ -6,6 +6,7 @@ import termios
 import tty
 from pathlib import Path
 import struct
+import torch
 
 import numpy as np
 import rclpy
@@ -203,9 +204,17 @@ def asr_zh(audio_f32: np.ndarray, sr: int, model_size: str):
     try:
         import whisper
 
-        model = whisper.load_model(model_size)
+        print("[ASR] loading model...")
+        # model = whisper.load_model(model_size)
+        model = whisper.load_model(
+            model_size, device="cuda" if torch.cuda.is_available() else "cpu"
+        )
+        # result = model.transcribe(
+        #     audio_16k, language="zh", task="transcribe", fp16=False
+        # )
+        print("[ASR] transcribing...")
         result = model.transcribe(
-            audio_16k, language="zh", task="transcribe", fp16=False
+            audio_16k, language="zh", task="transcribe", fp16=torch.cuda.is_available()
         )
         return (result.get("text") or "").strip()
     except Exception as e_w:
