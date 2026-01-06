@@ -222,6 +222,15 @@ def asr_zh(audio_f32: np.ndarray, sr: int, model_size: str):
         raise RuntimeError(f"ASR failed: {e_w}")
 
 
+def to_simplified(text: str) -> str:
+    try:
+        from opencc import OpenCC
+
+        return OpenCC("t2s").convert(text)
+    except Exception:
+        return text
+
+
 def safe_shutdown():
     try:
         if rclpy.ok():
@@ -243,21 +252,42 @@ def main():
     node = AudioRecorder(args.topic)
 
     # stop listeners
-    stop_event = threading.Event()
+    # stop_event = threading.Event()
 
-    t_b = threading.Thread(
-        target=wait_keypress_b, args=(stop_event, node.stop), daemon=True
-    )
-    t_b.start()
-    t_enter = threading.Thread(target=wait_enter, args=(node.stop,), daemon=True)
-    t_enter.start()
+    # t_b = threading.Thread(
+    #     target=wait_keypress_b, args=(stop_event, node.stop), daemon=True
+    # )
+    # t_b.start()
+    # t_enter = threading.Thread(target=wait_enter, args=(node.stop,), daemon=True)
+    # t_enter.start()
+
+    fd = None
+    old = None
+    use_tty = sys.stdin.isatty()
+
     try:
+        if use_tty:
+            fd = sys.stdin.fileno()
+            old = termios.tcgetattr(fd)
+            tty.setcbreak(fd)  # 主线程设置，主线程恢复
         while rclpy.ok() and not node.stopped():
             rclpy.spin_once(node, timeout_sec=0.1)
+            # 非阻塞检查键盘
+            if use_tty:
+                r, _, _ = select.select([sys.stdin], [], [], 0.0)
+                if r:
+                    ch = sys.stdin.read(1)
+                    if ch == "b" or ch == "\n" or ch == "\r":
+                        node.stop()
+                        break
     except KeyboardInterrupt:
         node.stop()
     finally:
-        stop_event.set()
+        # stop_event.set()
+        # 一定恢复终端
+        if use_tty and old is not None:
+            termios.tcsetattr(fd, termios.TCSADRAIN, old)
+
         pkts, total = node.dump()
 
         outdir = Path(args.outdir)
@@ -294,6 +324,7 @@ def main():
             # ASR
             print("[ASR] transcribing (zh)...")
             text = asr_zh(enhanced, sr, model_size=args.model)
+            text = to_simplified(text)
             print("\n========== ASR (中文) ==========")
             print(text)
             print("================================\n")
