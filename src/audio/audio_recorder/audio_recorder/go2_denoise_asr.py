@@ -239,10 +239,7 @@ def main():
         target=wait_keypress_b, args=(stop_event, node.stop), daemon=True
     )
     t_b.start()
-
-    t_enter = threading.Thread(
-        target=wait_enter, args=(lambda: (node.stop(), stop_event.set())), daemon=True
-    )
+    t_enter = threading.Thread(target=wait_enter, args=(node.stop,), daemon=True)
     t_enter.start()
     try:
         while rclpy.ok() and not node.stopped():
