@@ -17,7 +17,7 @@ class Go2_Speaker(Node):
 
 def main():
     rclpy.init()
-    rclpy.spin(Go2_Speaker)
+    rclpy.spin(Go2_Speaker())
     rclpy.shutdown()
 
 
