@@ -20,7 +20,7 @@ enable_infra2: false
 #publish_tf: true
 #tf_publish_rate: 1.0
 # 点云配置
-pointcloud__neon_.enable: true
+pointcloud__neon_.enable: false
 align_depth.enable: false
 # pointcloud__neon_.stream_format_filter: 2
 pointcloud__neon_.stream_filter: 1
