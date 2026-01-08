@@ -3,10 +3,10 @@ base_frame_id: "realsense_base"
 # 相机参数配置
 enable_color: true
 #rgb_camera.color_profile: 1280x720x15
-rgb_camera.color_profile: 640x480x30
+rgb_camera.color_profile: 640x480x15
 enable_depth: true
 #depth_module.depth_profile: 1280x720x15
-depth_module.depth_profile: 640x480x30
+depth_module.depth_profile: 640x480x15
 enable_sync: true
 enable_infra1: false
 enable_infra2: false
@@ -26,7 +26,7 @@ align_depth.enable: false
 pointcloud__neon_.stream_filter: 1
 pointcloud__neon_.stream_index_filter: 0
 # 深度滤波器配置
-spatial_filter.enable: false
+spatial_filter.enable: true
 temporal_filter.enable: false
 hole_filling_filter.enable: false
 decimation_filter.enable: false
