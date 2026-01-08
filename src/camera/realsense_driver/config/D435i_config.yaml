@@ -21,6 +21,7 @@ enable_sync: true
 pointcloud__neon_.enable: true
 align_depth.enable: true
 pointcloud__neon_.stream_format_filter: 2
+pointcloud__neon_.stream_filter: 2
 pointcloud__neon_.stream_index_filter: 0
 # 深度滤波器配置
 spatial_filter.enable: true
