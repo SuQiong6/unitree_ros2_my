@@ -7,7 +7,9 @@ rgb_camera.color_profile: 640x480x15
 enable_depth: true
 #depth_module.depth_profile: 1280x720x15
 depth_module.depth_profile: 640x480x15
-enable_sync: true
+enable_sync: false
+enable_infra1: false
+enable_infra2: false
 # imu参数配置
 #enable_gyro: true
 #enable_accel: true
@@ -19,11 +21,11 @@ enable_sync: true
 #tf_publish_rate: 1.0
 # 点云配置
 pointcloud__neon_.enable: true
-align_depth.enable: true
+align_depth.enable: false
 # pointcloud__neon_.stream_format_filter: 2
-pointcloud__neon_.stream_filter: 2
+pointcloud__neon_.stream_filter: 1
 pointcloud__neon_.stream_index_filter: 0
 # 深度滤波器配置
-spatial_filter.enable: true
+spatial_filter.enable: false
 temporal_filter.enable: false
 hole_filling_filter.enable: false
