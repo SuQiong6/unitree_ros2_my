@@ -38,14 +38,14 @@ def generate_launch_description():
                 }.items(),
             ),
             # 2. rviz2节点，并指定rviz配置文件
-            # Node(
-            #     package="rviz2",
-            #     executable="rviz2",
-            #     arguments=[
-            #         "-d",
-            #         os.path.join(realsense_driver_pkg, "rviz", "display.rviz"),
-            #     ],
-            #     condition=IfCondition(LaunchConfiguration("use_rviz")),
-            # ),
+            Node(
+                package="rviz2",
+                executable="rviz2",
+                arguments=[
+                    "-d",
+                    os.path.join(realsense_driver_pkg, "rviz", "display.rviz"),
+                ],
+                condition=IfCondition(LaunchConfiguration("use_rviz")),
+            ),
         ]
     )
