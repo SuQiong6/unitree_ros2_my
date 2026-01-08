@@ -7,7 +7,7 @@ rgb_camera.color_profile: 640x480x15
 enable_depth: true
 #depth_module.depth_profile: 1280x720x15
 depth_module.depth_profile: 640x480x15
-enable_sync: false
+enable_sync: true
 # imu参数配置
 #enable_gyro: true
 #enable_accel: true
@@ -19,7 +19,7 @@ enable_sync: false
 #tf_publish_rate: 1.0
 # 点云配置
 pointcloud.enable: true
-align_depth.enable: false
+align_depth.enable: true
 pointcloud.stream_filter: 2
 pointcloud.stream_index_filter: 0
 # 深度滤波器配置
