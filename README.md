@@ -4450,9 +4450,7 @@ ros2 launch go2_nav2 nav2_on_pc.launch.py
   ros2 launch go2_nav2 nav2_on_pc.launch.py
   ```
 
-
-
- #TODO: 增加llama+Deepseek的部署章节
+#TODO: 增加 llama+Deepseek 的部署章节
 
 ```bash
 sudo apt update
@@ -4498,3 +4496,87 @@ curl http://127.0.0.1:8080/v1/chat/completions \
     "temperature":0.7
   }'
 ```
+
+#TODO: realsense 驱动配置
+
+realsense2_camera 配置字段说明：
+
+|                      配置字段                      | 描述                                                                               |
+| :------------------------------------------------: | ---------------------------------------------------------------------------------- |
+|                   `camera_name`                    | 相机节点名称                                                                       |
+|                 `camera_namespace`                 | 相机命名空间                                                                       |
+|                    `serial_no`                     | 相机序列号                                                                         |
+|                   `usb_port_id`                    | 相机 USB 端口 ID                                                                   |
+|                   `device_type`                    | 设备类型                                                                           |
+|                   `config_file`                    | 配置文件路径                                                                       |
+|                  `json_file_path`                  | 加载`Advanced Mode`JSON 配置                                                       |
+|                  `initial_reset`                   | 启动时重置相机，防止相机数据流被占用                                               |
+|             `accelerate_gpu_with_glsl`             | 使用`OpenGL/GLSL`加速(一般不开)                                                    |
+|                 `rosbag_filename`                  | 用`.bag`文件作为“虚拟设备”回放                                                     |
+|                   `rosbag_loop`                    | 回放`bag`时循环播放                                                                |
+|                    `log_level`                     | 驱动日志级别                                                                       |
+|                   `enable_color`                   | 启用彩色数据流                                                                     |
+|             `rgb_camera.color_profile`             | 彩色数据流配置: `宽x高xFPS`(`0,0,0`: 自动)                                         |
+|             `rgb_camera.color_format`              | 彩色像素格式(常用`RGB8`)                                                           |
+|         `rgb_camera.enable_auto_exposure`          | 启用彩色模块自动曝光                                                               |
+|                   `enable_depth`                   | 启用深度数据流                                                                     |
+|                   `enable_infra`                   | 启用红外数据流，常用于低光环境，但是一般不用(D435i 搭载了红外传感器)               |
+|                  `enable_infra1`                   | 启用左眼红外数据流(D435i 搭载了左红外传感器)                                       |
+|                  `enable_infra2`                   | 启用右眼红外数据流(D435i 搭载了右红外传感器)                                       |
+|            `depth_module.depth_profile`            | 深度数据流配置: `宽x高xFPS`(`0,0,0`: 自动)                                         |
+|            `depth_module.depth_format`             | 深度像素格式(常用`Z16`)                                                            |
+|            `depth_module.infra_profile`            | 红外数据流配置: `宽x高xFPS`(`0,0,0`: 自动)                                         |
+|            `depth_module.infra_format`             | 红外像素格式                                                                       |
+|            `depth_module.infra1_format`            | 左眼红外像素格式                                                                   |
+|            `depth_module.infra2_format`            | 右眼红外像素格式                                                                   |
+|            `depth_module.color_profile`            | D405 彩色数据流配置                                                                |
+|            `depth_module.color_format`             | D405 彩色像素格式                                                                  |
+|              `depth_module.exposure`               | 深度曝光值                                                                         |
+|                `depth_module.gain`                 | 手动深度增益                                                                       |
+|             `depth_module.hdr_enabled`             | `HDR`模式                                                                          |
+|        `depth_module.enable_auto_exposure`         | 启用深度模块自动曝光                                                               |
+|             `depth_module.exposure.1`              | `HDR`模式第一组曝光                                                                |
+|               `depth_module.gain.1`                | `HDR`模式第一组曝光增益                                                            |
+|             `depth_module.exposure.2`              | `HDR`模式第二组曝光                                                                |
+|               `depth_module.gain.2`                | `HDR`模式第二组曝光增益                                                            |
+|                   `enable_sync`                    | 设备内部视频流同步(使`depth/color/infra`更同帧)                                    |
+|         `depth_module.inter_cam_sync_mode`         | 多相机硬件同步模式                                                                 |
+|                   `enable_rgbd`                    | 发布`RGBD`组合数据流话题                                                           |
+|                   `enable_gyro`                    | 启用陀螺仪数据流                                                                   |
+|                   `enable_accel`                   | 启用加速度计数据流                                                                 |
+|                     `gyro_fps`                     | 陀螺仪数据流帧率(`0`: 自动)                                                        |
+|                  `enable_motion`                   | DDS 设备`motion`数据流(D435i 通常不开启)                                           |
+|                    `accel_fps`                     | 加速度计帧率(`0`: 自动)                                                            |
+|                 `unite_imu_method`                 | 启用陀螺仪、加速度计融合对齐(`0`: 不融合; `1`： 简单时间戳拷贝; `2`: 线性插值对齐) |
+|                  `clip_distance`                   | 裁剪距离                                                                           |
+|               `angular_velocity_cov`               | IMU 角速度协方差                                                                   |
+|                 `linear_accel_cov`                 | IMU 线性加速度协方差                                                               |
+|                `diagnostics_period`                | 诊断数据发布频率(`0`: 不发布)                                                      |
+|                    `publish_tf`                    | 启用相机 TF 发布                                                                   |
+|                 `tf_publish_rate`                  | TF 发布频率                                                                        |
+|                  `base_frame_id`                   | 相机 TF 基坐标系                                                                   |
+|                    `tf_prefix`                     | 多相机 TF 前缀                                                                     |
+|                `pointcloud.enable`                 | 启用 RGB 点云发布                                                                  |
+|             `pointcloud.stream_filter`             | 点云纹理数据流来源(`2`: 彩色数据)                                                  |
+|          `pointcloud.stream_index_filter`          | 纹理数据流索引                                                                     |
+|              `pointcloud.ordered_pc`               | 启用有序点云发布(保持与图像像素一一对应)                                           |
+|        `pointcloud.allow_no_texture_points`        | 允许无纹理点输出                                                                   |
+|                `align_depth.enable`                | 对齐深度到彩色坐标                                                                 |
+|                 `colorizer.enable`                 | 启用深度伪彩                                                                       |
+|             `decimation_filter.enable`             | 启用降采样(降低负载)                                                               |
+|        `decimation_filter.filter_magnitude`        | 降采样强度(`2`: 一半)                                                              |
+|              `rotation_filter.enable`              | 启用图像旋转                                                                       |
+|             `rotation_filter.rotation`             | 图像旋转角度                                                                       |
+|              `spatial_filter.enable`               | 启用空间滤波器(平滑噪声，建议开启)                                                 |
+|              `temporal_filter.enable`              | 启用时间滤波器(减少闪烁，动态场景慎用)                                             |
+|             `disparity_filter.enable`              | 启用视差域滤波器                                                                   |
+|            `hole_filling_filter.enable`            | 空洞填充(填补深度空洞，可能引入虚假深度)                                           |
+|                 `hdr_merge.enable`                 | HDR 合成滤波                                                                       |
+|             `wait_for_device_timeout`              | 设备等待超时(`-1`: 一直等待)                                                       |
+|                `reconnect_timeout`                 | 断线重连超时                                                                       |
+|                  `enable_safety`                   | 启用`safty stream`                                                                 |
+|            `safety_camera.safety_mode`             | 启用安全相机模式                                                                   |
+|            `enable_labeled_point_cloud`            | 启用带标签点云数据流                                                               |
+| `depth_mapping_camera.labeled_point_cloud_profile` | 带标签点云数据流配置                                                               |
+|                 `enable_occupancy`                 | 启用占用网格数据流(通常不开启)                                                     |
+|      `depth_mapping_camera.occupancy_profile`      | 占用网格数据流配置                                                                 |
