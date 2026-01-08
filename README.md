@@ -245,6 +245,19 @@
         - [7.4.5.3 Jetson Orin NX 端跨域通信配置](#7453-jetson-orin-nx-端跨域通信配置)
         - [7.4.5.4 跨域导航通信测试](#7454-跨域导航通信测试)
         - [7.4.5.5 CLI 重置方法实现跨设备通信](#7455-cli-重置方法实现跨设备通信)
+  - [第八章 本地部署大语言模型及 ASR 服务](#第八章-本地部署大语言模型及-asr-服务)
+    - [8.1 本地部署 LLM 服务](#81-本地部署-llm-服务)
+      - [8.1.1 llama.cpp 编译与安装](#811-llamacpp-编译与安装)
+      - [8.1.2 本地部署权重模型](#812-本地部署权重模型)
+      - [8.1.3 本地 LLM 服务测试](#813-本地-llm-服务测试)
+    - [8.2 提示词工程](#82-提示词工程)
+  - [第九章 双目相机](#第九章-双目相机)
+    - [9.1 Realsense D435i 相机](#91-realsense-d435i-相机)
+      - [9.1.1 Realsense SDK 安装](#911-realsense-sdk-安装)
+      - [9.1.2 Realsense ROS2 驱动安装](#912-realsense-ros2-驱动安装)
+      - [9.1.3 Realsense D435i ROS2 驱动配置](#913-realsense-d435i-ros2-驱动配置)
+      - [9.1.4 创建 Realsense D435i ROS2 驱动测试功能包](#914-创建-realsense-d435i-ros2-驱动测试功能包)
+      - [9.1.5 Realsense D435i ROS2 驱动测试](#915-realsense-d435i-ros2-驱动测试)
 
 ## 第一章 Go2 Pro 破解开启权限
 
@@ -4450,7 +4463,13 @@ ros2 launch go2_nav2 nav2_on_pc.launch.py
   ros2 launch go2_nav2 nav2_on_pc.launch.py
   ```
 
-#TODO: 增加 llama+Deepseek 的部署章节
+## 第八章 本地部署大语言模型及 ASR 服务
+
+### 8.1 本地部署 LLM 服务
+
+在本项目中，使用`llama.cpp`部署本地大语言模型服务，实现离线文本生成与对话功能。以下为部署步骤：
+
+#### 8.1.1 llama.cpp 编译与安装
 
 ```bash
 sudo apt update
@@ -4459,7 +4478,6 @@ sudo apt install -y ccache
 git clone https://github.com/ggml-org/llama.cpp
 cd llama.cpp
 git submodule update --init --recursive
-
 cmake -S . -B build -G Ninja -DGGML_CUDA=ON -DCMAKE_BUILD_TYPE=Release -DCMAKE_CUDA_ARCHITECTURES=87
 cmake --build build -j$(nproc)
 ```
@@ -4470,22 +4488,33 @@ cmake --build build -j$(nproc)
 ls -lh build/bin/llama-server
 ```
 
-下载模型：
+#### 8.1.2 本地部署权重模型
+
+使用`huggingface hub`工具下载`DeepSeek-R1-Distill-Qwen-7B-GGUF`模型权重。
+
+安装`huggingface hub`工具：
 
 ```bash
 pip install -U "huggingface_hub[cli]"
+```
+
+下载模型权重：
+
+```bash
 mkdir -p ~/llm_gguf
 cd ~/llm_gguf
 hf download bartowski/DeepSeek-R1-Distill-Qwen-7B-GGUF --include "DeepSeek-R1-Distill-Qwen-7B-Q4_K_M.gguf" --local-dir ./
 ```
 
-启动：
+#### 8.1.3 本地 LLM 服务测试
+
+启动`llama.cpp`并指定`DeepSeek-R1-Distill-Qwen-7B-Q4_K_M.gguf`模型权重：
 
 ```bash
 ~/Code/llama.cpp/build/bin/llama-server   -m ~/llm_gguf/DeepSeek-R1-Distill-Qwen-7B-Q4_K_M.gguf   --host 127.0.0.1 --port 8080   --ctx-size 2048   --n-gpu-layers 999
 ```
 
-本机测试：
+对话服务测试：
 
 ```bash
 curl http://127.0.0.1:8080/v1/chat/completions \
@@ -4497,9 +4526,128 @@ curl http://127.0.0.1:8080/v1/chat/completions \
   }'
 ```
 
-#TODO: realsense 驱动配置
+测试结果：
 
-realsense2_camera 配置字段说明：
+```bash
+wizard@wizard-Ubuntu-22:~$ curl http://127.0.0.1:8080/v1/chat/completions \
+  -H "Content-Type: application/json" \
+  -d '{
+    "model":"local",
+    "messages":[{"role":"user","content":"你好"}],
+    "temperature":0.7
+  }'
+{"choices":[{"finish_reason":"stop","index":0,"message":{"role":"assistant","content":"你好！很高兴见到你，有什么我可以帮忙的吗？"}}],"created":1767882509,"model":"DeepSeek-R1-Distill-Qwen-7B-Q4_K_M.gguf","system_fingerprint":"b7636-f47edb8c1","object":"chat.completion","usage":{"completion_tokens":17,"prompt_tokens":4,"total_tokens":21},"id":"chatcmpl-W7QWNU3pppxrYJEbtCVT29I9Scf3ZLt4","timings":{"cache_n":0,"prompt_n":4,"prompt_ms":17.354,"prompt_per_token_ms":4.3385,"prompt_per_second":230.49441051054512,"predicted_n":17,"predicted_ms":120.216,"predicted_per_token_ms":7.071529411764706,"predicted_per_second":141.41212484195114}}
+```
+
+### 8.2 提示词工程
+
+在本项目中，设计了一套适用于 Go2 导航与机械臂动作的提示词工程，提升大语言模型在机器人交互中的表现。以下为提示词设计示例：
+
+```python
+def build_prompt(user_text: str) -> str:
+    schema = r'{"action":"fetch|go|inspect|place|chat","first_place_query":"string","second_place_query":"string","object_query":"string"}'
+    return (
+        "你是机器人任务语义解析器，只输出一行严格JSON，不要<think>，不要解释，不要额外键。\n"
+        f"输出格式必须完全一致：{schema}\n"
+        "动作定义：\n"
+        "- fetch：去某地拿/取/抓/带回某物\n"
+        "- go：仅移动到地点\n"
+        "- inspect：去某地查看/检查/找一下（面向场景或物体）\n"
+        "- place：把某物放到某地\n"
+        "- chat：非机器人动作请求（闲聊/问答/时间/天气/解释/计算/知识问答/系统状态等），此时三个字段必须都为空字符串。\n"
+        "\n"
+        "地点抽取规则：\n"
+        "- first_place_query：一级地点（房间/区域），如：客厅/餐厅/厨房/卧室/走廊/书房/玄关。\n"
+        "- second_place_query：二级地点名词（必须是“承载物/家具/台面/放置点/区域”，不是目标物体），如：桌子/餐桌/茶几/书桌/书架/柜子/抽屉/床/沙发/门口。\n"
+        "  - 严格限制：second_place_query 只能是固定环境中的家具/承载物/台面/区域；绝对禁止填入可被拿取的目标物体（如：杯子/雨伞/本子/笔/钥匙/手机/充电器/衣服）。\n"
+        "  - 如果句子中没有出现明确的承载物/家具/台面（例如只有“去书房拿本子/拿笔”），则 second_place_query 必须输出空字符串 \"\"。\n"
+        "  - second_place_query 必须去掉方位词：上/下/左/右/前/后/里/外/旁边/附近/上面/下面/前面/后面/左边/右边。\n"
+        "  - 例如“客厅的桌子上”应输出 first_place_query=客厅，second_place_query=桌子（不要‘上’）。\n"
+        "\n"
+        "object_query 抽取规则（非常重要，必须严格遵守）：\n"
+        "- object_query 只能包含【视觉/几何可直接判别】的修饰词 + 物体名词本体。\n"
+        "- 必须删除任何【非视觉可判别】以及数量的修饰或前缀，它们绝对禁止出现在 object_query 中，包括但不限于：\n"
+        "  - 所有权/指代：我的、你/你的、他/他的、她/她的、它/它的、别人/别人的、自己的\n"
+        "  - 指示代词：这个、那个、这些、那些\n"
+        "  - 主观/偏好/关系：我最喜欢的、常用的、重要的、给我的、帮我的\n"
+        "  - 时间/状态：刚才的、之前的、新的、旧的\n"
+        "- 必须保留（如果出现）：\n"
+        "  - 颜色：红色、蓝色、透明、白色、黑色（必须严格遵守，只能是颜色，不能是其他描述词，一定要删除上述的数量和非视觉判别词）\n"
+        "  - 形状：圆形、方形、长条形（必须严格遵守，只能是形状，不能是其他描述词，一定要删除上述的数量和非视觉判别词）\n"
+        "  - 大小/程度：大、小、最大的、最小的（必须严格遵守，只能是程度，不能是其他描述词，一定要删除上述的数量和非视觉判别词）\n"
+        "- 关于“的”的处理：\n"
+        "  - 颜色/形状类可以去掉“的”（例如：红色的杯子 -> 红色杯子，圆形的盘子 -> 圆形盘子）。\n"
+        "  - 程度/最值类必须保留“的”，不要删除（例如：最大的本子、最小的杯子、更大的盒子、比较大的箱子 都必须原样保留）。\n"
+        "\n"
+        "强制规则（非常重要）：\n"
+        "- 如果用户不要求机器人移动/抓取/放置/检查场景，而是在问时间、天气、知识、解释、计算、闲聊，必须 action=chat，且 first_place_query/second_place_query/object_query 全部输出 \"\"。\n"
+        "\n"
+        "示例：\n"
+        "用户：现在是几点钟\n"
+        "JSON：{\"action\":\"chat\",\"first_place_query\":\"\",\"second_place_query\":\"\",\"object_query\":\"\"}\n"
+        "用户：去客厅拿我的雨伞\n"
+        "JSON：{\"action\":\"fetch\",\"first_place_query\":\"客厅\",\"second_place_query\":\"\",\"object_query\":\"雨伞\"}\n"
+        "用户：去客厅的桌子上拿一个红色的杯子\n"
+        "JSON：{\"action\":\"fetch\",\"first_place_query\":\"客厅\",\"second_place_query\":\"桌子\",\"object_query\":\"一个红色杯子\"}\n"
+        "用户：去客厅的桌子上拿我最喜欢的那个透明杯子\n"
+        "JSON：{\"action\":\"fetch\",\"first_place_query\":\"客厅\",\"second_place_query\":\"桌子\",\"object_query\":\"透明杯子\"}\n"
+        "用户：去我的书房的电脑桌上取我的黑色签字笔\n"
+        "JSON：{\"action\":\"fetch\",\"first_place_query\":\"书房\",\"second_place_query\":\"电脑桌\",\"object_query\":\"黑色签字笔\"}\n"
+        "用户：去我的书房拿他的最大的本子\n"
+        "JSON：{\"action\":\"fetch\",\"first_place_query\":\"书房\",\"second_place_query\":\"\",\"object_query\":\"最大的本子\"}\n"
+        "用户：去客厅\n"
+        "JSON：{\"action\":\"go\",\"first_place_query\":\"客厅\",\"second_place_query\":\"\",\"object_query\":\"\"}\n"
+        f"用户：{user_text}\n"
+        "JSON："
+    )
+```
+
+通过配置提示词，从而做到语义解析，并输出严格的结构化指令，供机器人后续任务规划与执行使用。
+
+测试脚本见[interactivate_llama_parse.py](./python_tools/interactivate_llama_parse.py)。
+
+其中，`temperature`表示生成文本的随机程度，范围为`0.0`到`1.0`，数值越低表示生成的文本越确定且一致，数值越高表示生成的文本越随机且具创造性。在本项目中，此处设置为`0.0`，以确保输出的稳定性、一致性及可复现性。
+
+## 第九章 双目相机
+
+### 9.1 Realsense D435i 相机
+
+在本项目中，使用 Intel Realsense D435i 双目相机采集 RGB-D 图像用于`VLM`环境感知。D435i 相机配置于机械臂末端。
+
+#### 9.1.1 Realsense SDK 安装
+
+使用源码编译的方式安装 Realsense SDK：
+
+```bash
+git clone https://github.com/realsenseai/librealsense.git
+cd librealsense
+mkdir build && cd build
+cmake ..
+cmake --build .
+sudo make install
+```
+
+使用`realsense-viewer`工具测试相机是否安装成功：
+
+```bash
+realsense-viewer
+```
+
+#### 9.1.2 Realsense ROS2 驱动安装
+
+使用源码编译的方式安装 Realsense ROS2 驱动：
+
+```bash
+cd ~/Code
+git clone https://github.com/IntelRealSense/realsense-ros.git -b ros2-master
+cd realsense-ros
+colcon build
+source ./install/setup.bash
+```
+
+#### 9.1.3 Realsense D435i ROS2 驱动配置
+
+`rs_camera_launch.py` 启动配置文件字段说明：
 
 |                      配置字段                      | 描述                                                                               |
 | :------------------------------------------------: | ---------------------------------------------------------------------------------- |
@@ -4580,3 +4728,31 @@ realsense2_camera 配置字段说明：
 | `depth_mapping_camera.labeled_point_cloud_profile` | 带标签点云数据流配置                                                               |
 |                 `enable_occupancy`                 | 启用占用网格数据流(通常不开启)                                                     |
 |      `depth_mapping_camera.occupancy_profile`      | 占用网格数据流配置                                                                 |
+
+#### 9.1.4 创建 Realsense D435i ROS2 驱动测试功能包
+
+在工作空间[camera](./src/camera/)目录下创建[realsense_driver](./src/camera/realsense_driver/)功能包：
+
+```bash
+ros2 pkg create realsense_driver --build-type ament_cmake --dependencies rclcpp
+```
+
+在[realsense_driver](./src/camera/realsense_driver/)功能包目录下创建[launch](./src/camera/realsense_driver/launch/)文件夹，并在该文件夹下创建[realsense_driver.launch.py](./src/camera/realsense_driver/launch/realsense_driver.launch.py)启动文件。
+
+在[realsense_driver](./src/camera/realsense_driver/)功能包目录下创建[rviz](./src/camera/realsense_driver/rviz/)文件夹，并在该文件夹下创建[display.rviz](./src/camera/realsense_driver/rviz/display.rviz)可视化配置文件，内容可参考在`realsense/src/realsense_ros/realsense2_camera/launch/`目录下的`default.rviz`文件。
+
+在[realsense_driver](./src/camera/realsense_driver/)功能包目录下创建[config](./src/camera/realsense_driver/config/)文件夹，并在该文件夹下创建[D435i_config.yaml](./src/camera/realsense_driver/config/D435i_config.yaml)驱动配置文件，配置参数参考[9.1.3 Realsense D435i ROS2 驱动配置](#913-realsense-d435i-ros2-驱动配置)。
+
+#### 9.1.5 Realsense D435i ROS2 驱动测试
+
+启动[realsense_driver](./src/camera/realsense_driver/)功能包：
+
+```bash
+ros2 launch realsense_driver realsense_driver.launch.py
+```
+
+测试结果如下所示：
+
+<p align="center">
+   <img src="./readme_image/35.png" alt="realsense驱动测试" style="width: 80%">
+</p>
