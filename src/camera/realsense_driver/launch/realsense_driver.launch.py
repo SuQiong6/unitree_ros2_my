@@ -15,7 +15,7 @@ def generate_launch_description():
     realsense_driver_pkg = get_package_share_directory("realsense_driver")
     # rviz2启动开关
     use_rviz = DeclareLaunchArgument(
-        name="use_rviz",
+        "use_rviz",
         default_value="true",
         description="Whether to launch the rviz2 node",
     )
