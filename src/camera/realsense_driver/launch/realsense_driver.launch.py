@@ -33,7 +33,7 @@ def generate_launch_description():
                 # 指定相机配置文件
                 launch_arguments={
                     "config_file": os.path.join(
-                        realsense_driver_pkg, "config", "D435i_config.yaml"
+                        realsense_driver_pkg, "config", "D435i_config_jetson.yaml"
                     ),
                 }.items(),
             ),

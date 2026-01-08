@@ -254,6 +254,8 @@
   - [第九章 双目相机](#第九章-双目相机)
     - [9.1 Realsense D435i 相机](#91-realsense-d435i-相机)
       - [9.1.1 Realsense SDK 安装](#911-realsense-sdk-安装)
+        - [9.1.1.1 Linux 安装](#9111-linux-安装)
+        - [9.1.1.2 Jetson 安装](#9112-jetson-安装)
       - [9.1.2 Realsense ROS2 驱动安装](#912-realsense-ros2-驱动安装)
       - [9.1.3 Realsense D435i ROS2 驱动配置](#913-realsense-d435i-ros2-驱动配置)
       - [9.1.4 创建 Realsense D435i ROS2 驱动测试功能包](#914-创建-realsense-d435i-ros2-驱动测试功能包)
@@ -4616,6 +4618,8 @@ def build_prompt(user_text: str) -> str:
 
 #### 9.1.1 Realsense SDK 安装
 
+##### 9.1.1.1 Linux 安装
+
 使用源码编译的方式安装 Realsense SDK：
 
 ```bash
@@ -4625,6 +4629,23 @@ mkdir build && cd build
 cmake ..
 cmake --build .
 sudo make install
+```
+
+使用`realsense-viewer`工具测试相机是否安装成功：
+
+```bash
+realsense-viewer
+```
+
+##### 9.1.1.2 Jetson 安装
+
+区别于PC，使用`RSUSB`后端源码编译的方式安装 Realsense SDK：
+
+```bash
+git clone https://github.com/realsenseai/librealsense.git
+cd librealsense
+mkdir build
+sudo bash ./scripts/libuvc_installation.sh
 ```
 
 使用`realsense-viewer`工具测试相机是否安装成功：
@@ -4651,6 +4672,7 @@ rosdep install -i --from-path src --rosdistro $ROS_DISTRO --skip-keys=librealsen
 
 ```bash
 cd ~/Code/realsense/
+cd realsense-ros
 colcon build
 source ./install/setup.bash
 ```

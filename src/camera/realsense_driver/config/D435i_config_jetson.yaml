@@ -22,7 +22,6 @@ enable_infra2: false
 # 点云配置
 pointcloud__neon_.enable: false
 align_depth.enable: false
-# pointcloud__neon_.stream_format_filter: 2
 pointcloud__neon_.stream_filter: 1
 pointcloud__neon_.stream_index_filter: 0
 # 深度滤波器配置
