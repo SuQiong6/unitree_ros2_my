@@ -29,3 +29,4 @@ pointcloud__neon_.stream_index_filter: 0
 spatial_filter.enable: false
 temporal_filter.enable: false
 hole_filling_filter.enable: false
+decimation_filter.enable: false
