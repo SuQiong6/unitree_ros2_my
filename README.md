@@ -4635,12 +4635,22 @@ realsense-viewer
 
 #### 9.1.2 Realsense ROS2 驱动安装
 
+安装依赖：
+
+```bash
+mkdir -p ~/Code/realsense/src && cd ~/Code/realsense/src
+git clone https://github.com/IntelRealSense/realsense-ros.git -b ros2-master
+cd ../
+sudo apt-get install python3-rosdep -y
+sudo rosdep init
+rosdep update
+rosdep install -i --from-path src --rosdistro $ROS_DISTRO --skip-keys=librealsense2 -y
+```
+
 使用源码编译的方式安装 Realsense ROS2 驱动：
 
 ```bash
-cd ~/Code
-git clone https://github.com/IntelRealSense/realsense-ros.git -b ros2-master
-cd realsense-ros
+cd ~/Code/realsense/
 colcon build
 source ./install/setup.bash
 ```
