@@ -7,7 +7,7 @@ rgb_camera.color_profile: 640x480x15
 enable_depth: true
 #depth_module.depth_profile: 1280x720x15
 depth_module.depth_profile: 640x480x15
-enable_sync: false
+enable_sync: true
 enable_infra1: false
 enable_infra2: false
 # imu参数配置
