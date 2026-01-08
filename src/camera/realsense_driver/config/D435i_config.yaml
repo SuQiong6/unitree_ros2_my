@@ -2,11 +2,11 @@ initial_reset: true # 重置相机，防止相机数据流被占用，无法捕�
 base_frame_id: "realsense_base"
 # 相机参数配置
 enable_color: true
-#rgb_camera.color_profile: 1280x720x15
-rgb_camera.color_profile: 640x480x15
+rgb_camera.color_profile: 1280x720x15
+#rgb_camera.color_profile: 640x480x15
 enable_depth: true
-#depth_module.depth_profile: 1280x720x15
-depth_module.depth_profile: 640x480x15
+depth_module.depth_profile: 1280x720x15
+#depth_module.depth_profile: 640x480x15
 enable_sync: false
 # imu参数配置
 #enable_gyro: true
