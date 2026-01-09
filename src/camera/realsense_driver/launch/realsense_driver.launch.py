@@ -14,15 +14,24 @@ def generate_launch_description():
     # realsense_driver包安装路径
     realsense_driver_pkg = get_package_share_directory("realsense_driver")
     # rviz2启动开关
-    use_rviz = DeclareLaunchArgument(
-        "use_rviz",
+    launch_rviz = DeclareLaunchArgument(
+        "launch_rviz",
         default_value="true",
         description="Whether to launch the rviz2 node",
+    )
+    # d435i config配置路文件径
+    d435i_config_file = DeclareLaunchArgument(
+        "config_file",
+        default_value=os.path.join(
+            realsense_driver_pkg, "config", "D435i_config_jetson.yaml"
+        ),
+        description="Path to the D435i configuration file",
     )
 
     return LaunchDescription(
         [
-            use_rviz,
+            launch_rviz,
+            d435i_config_file,
             # 1. 启动realsense驱动launch文件
             IncludeLaunchDescription(
                 launch_description_source=PythonLaunchDescriptionSource(
@@ -32,20 +41,18 @@ def generate_launch_description():
                 ),
                 # 指定相机配置文件
                 launch_arguments={
-                    "config_file": os.path.join(
-                        realsense_driver_pkg, "config", "D435i_config_jetson.yaml"
-                    ),
+                    "config_file": LaunchConfiguration("config_file"),
                 }.items(),
             ),
             # 2. rviz2节点，并指定rviz配置文件
-            # Node(
-            #     package="rviz2",
-            #     executable="rviz2",
-            #     arguments=[
-            #         "-d",
-            #         os.path.join(realsense_driver_pkg, "rviz", "display.rviz"),
-            #     ],
-            #     condition=IfCondition(LaunchConfiguration("use_rviz")),
-            # ),
+            Node(
+                package="rviz2",
+                executable="rviz2",
+                arguments=[
+                    "-d",
+                    os.path.join(realsense_driver_pkg, "rviz", "display.rviz"),
+                ],
+                condition=IfCondition(LaunchConfiguration("launch_rviz")),
+            ),
         ]
     )
