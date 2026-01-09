@@ -4,11 +4,11 @@ initial_reset: true # 重置相机，防止相机数据流被占用，无法捕�
 enable_color: true
 #rgb_camera.color_profile: 1280x720x15
 rgb_camera.color_profile: 640x480x15
-# rgb_camera.color_profile: "848x480x30"
+# rgb_camera.color_profile: 848x480x30
 enable_depth: true
 #depth_module.depth_profile: 1280x720x15
 depth_module.depth_profile: 640x480x15
-# depth_module.depth_profile: "848x480x30"
+# depth_module.depth_profile: 848x480x30
 enable_sync: false
 #enable_infra1: false
 #enable_infra2: false
