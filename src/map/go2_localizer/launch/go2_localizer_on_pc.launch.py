@@ -47,13 +47,13 @@ def generate_launch_description():
         DeclareLaunchArgument(
             "pcd_path",
             default_value=TextSubstitution(
-                text=os.path.join(go2_localizer_pkg, "map", "map.pcd")
+                text=os.path.join(go2_localizer_pkg, "map", "map_clear.pcd")
             ),
             description="PCD map path for localizer",
         ),
         DeclareLaunchArgument("x", default_value="0.0"),
         DeclareLaunchArgument("y", default_value="0.0"),
-        DeclareLaunchArgument("z", default_value="0.0"),
+        DeclareLaunchArgument("z", default_value="0.5"),
         DeclareLaunchArgument("roll", default_value="0.0"),
         DeclareLaunchArgument("pitch", default_value="0.0"),
         DeclareLaunchArgument("yaw", default_value="0.0"),

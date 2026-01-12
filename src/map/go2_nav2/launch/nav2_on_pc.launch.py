@@ -39,13 +39,14 @@ def generate_launch_description():
             ),
             DeclareLaunchArgument(
                 "map",
-                default_value=os.path.join(nav2_pkg, "map", "map.yaml"),
+                default_value=os.path.join(nav2_pkg, "map", "map_clear.yaml"),
                 description="Full path to map yaml",
             ),
             DeclareLaunchArgument(
                 "params",
                 default_value=os.path.join(
-                    nav2_pkg, "params", "nav2_params_on_pc.yaml"
+                    nav2_pkg, "params", "nav2_clear_map_params_on_pc.yaml"
+                    # nav2_pkg, "params", "nav2_params_on_pc.yaml"
                 ),
                 description="Full path to nav2 params file",
             ),

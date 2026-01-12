@@ -25,7 +25,8 @@ public:
     base_frame_ = this->declare_parameter<std::string>("base_frame", "base");
     footprint_frame_ = this->declare_parameter<std::string>("footprint_frame", "base_footprint");
     publish_rate_hz_ = this->declare_parameter<double>("publish_rate_hz", 50.0);
-    tf_timeout_sec_ = this->declare_parameter<double>("tf_timeout_sec", 0.02);
+    // tf_timeout_sec_ = this->declare_parameter<double>("tf_timeout_sec", 0.02);
+    tf_timeout_sec_ = this->declare_parameter<double>("tf_timeout_sec", 0.05);
     use_latest_tf_ = this->declare_parameter<bool>("use_latest_tf", true);
 
     if (publish_rate_hz_ <= 0.0)
@@ -84,7 +85,8 @@ private:
 
     // 发布 parent->base_footprint：x/y/yaw来自base，z/roll/pitch=0
     geometry_msgs::msg::TransformStamped tf_parent_footprint;
-    tf_parent_footprint.header.stamp = this->now();
+    // tf_parent_footprint.header.stamp = this->now();
+    tf_parent_footprint.header.stamp = tf_parent_base.header.stamp;
     tf_parent_footprint.header.frame_id = parent_frame_;
     tf_parent_footprint.child_frame_id = footprint_frame_;
 

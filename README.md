@@ -3865,6 +3865,8 @@ ros2 launch go2_localizer go2_localizer.launch.py
    <img src="readme_image/27.png" alt="点捕捉工具" style="width: 80%">
 </p>
 
+也可通过上述`Export Coordinate(s) to SF(s)`功能，将`Z`轴高度值导出为标量场，以标量场`Z`进行裁剪：`Edit -> Scalar Fields -> Filter by Value`。
+
 ##### 7.4.3.3 删除离群点和噪声点
 
 选择上方工具栏中的`Tools -> Clean -> Noisefilter`，根据点云的标量场进行离群点和噪声点的删除，系统会自动预设参数：
@@ -4247,6 +4249,29 @@ ros2 launch go2_nav2 go2_nav2.launch.py
   <img src="./readme_image/32.gif" width="48%">
   <img src="./readme_image/33.gif" width="48%">
 </p>
+
+如果需要通过节点发送导航目标，可以先在执行上述功能包，导航至目标点后，执行如下指令获取目标点坐标：
+
+```bash
+ros2 run tf2_ros tf2_echo map base_footprint
+```
+
+例如输出为：
+
+```text
+At time 1768219281.29438734
+- Translation: [4.711, 1.168, 0.500]
+- Rotation: in Quaternion (xyzw) [0.006, -0.003, 0.205, 0.979]
+- Rotation: in RPY (radian) [0.011, -0.008, 0.413]
+- Rotation: in RPY (degree) [0.648, -0.477, 23.660]
+- Matrix:
+  0.916 -0.401 -0.003  4.711
+  0.401  0.916 -0.014  1.168
+  0.008  0.011  1.000  0.500
+  0.000  0.000  0.000  1.000
+```
+
+此时，目标点坐标即为`x=4.711`、`y=1.168`、`yaw=0.413(rad)`。
 
 #### 7.4.5 跨域导航通信
 
@@ -4639,7 +4664,7 @@ realsense-viewer
 
 ##### 9.1.1.2 Jetson 安装
 
-区别于PC，使用`RSUSB`后端源码编译的方式安装 Realsense SDK：
+区别于 PC，使用`RSUSB`后端源码编译的方式安装 Realsense SDK：
 
 ```bash
 git clone https://github.com/realsenseai/librealsense.git
