@@ -4786,6 +4786,12 @@ source ./install/setup.bash
 |                 `enable_occupancy`                 | 启用占用网格数据流(通常不开启)                                                     |
 |      `depth_mapping_camera.occupancy_profile`      | 占用网格数据流配置                                                                 |
 
+注意，Jetson 平台下部分参数名称略有不同：
+
+|        Linux        |           Jetson           |
+| :-----------------: | :------------------------: |
+| `pointcloud.enable` | `pointcloud__neon_.enable` |
+
 #### 9.1.4 创建 Realsense D435i ROS2 驱动测试功能包
 
 在工作空间[camera](./src/camera/)目录下创建[realsense_driver](./src/camera/realsense_driver/)功能包：
