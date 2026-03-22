@@ -1,9 +1,0 @@
-# Request Goal pose
-geometry_msgs/Pose goal
----
-# Result pose
-geometry_msgs/Pose final_pos
----
-# Response remaining distance and yaw error
-float32 remaining_distance
-float32 remaining_yaw_error

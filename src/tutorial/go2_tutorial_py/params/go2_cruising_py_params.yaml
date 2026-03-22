@@ -1,6 +1,0 @@
-/**:
-  ros__parameters:
-    use_sim_time: false
-    vx: 0.0
-    vy: 0.0
-    vz: 0.0

@@ -1,5 +1,0 @@
-# Request data
-int32 flag
----
-# Response data
-geometry_msgs/Point point
